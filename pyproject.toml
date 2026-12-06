@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cyfit"
-version = "1.0.1"
+version = "1.0.2"
 description = "Least-squares fitting of the Carreau-Yasuda model without starting values by a consistency determinant"
 readme = "README.md"
 requires-python = ">=3.9"

@@ -227,8 +227,8 @@ def check_settings(a_bounds, n_bounds, na=2, nn=2, nlam=3, window=(1e-2, 1e2)):
     """Reject search settings for which the method is not defined."""
     if not (0 < a_bounds[0] < a_bounds[1]):
         raise ValueError(f"a_bounds must satisfy 0 < lower < upper (got {tuple(a_bounds)})")
-    if not (0 <= n_bounds[0] < n_bounds[1] < 1):
-        raise ValueError(f"n_bounds must satisfy 0 <= lower < upper < 1 (got {tuple(n_bounds)})")
+    if not (0 <= n_bounds[0] < n_bounds[1] <= 0.999):
+        raise ValueError(f"n_bounds must satisfy 0 <= lower < upper <= 0.999 (got {tuple(n_bounds)})")
     if na < 2 or nn < 2 or nlam < 3:
         raise ValueError(f"the grid needs na >= 2, nn >= 2 and nlam >= 3 (got {na}, {nn}, {nlam})")
     if not (0 < window[0] < window[1]):
@@ -642,9 +642,10 @@ def profile_interval(D, which, fit, thr, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9
     """
     logscale = which != 'n'
     v0 = fit[which]
-    # fit on the constraint eta_inf = 0: the lower end is the constraint itself (closed), and the
-    # upper end is searched from far below the data up to the largest measured viscosity
-    on_bound = which == 'etainf' and v0 <= 0
+    # fit on (or within rounding of) the constraint eta_inf = 0: the lower end is the constraint
+    # itself (closed), and the upper end is searched from far below the data.  The upper end of
+    # eta_inf is searched up to ten times the largest measured viscosity (eta_inf <= eta everywhere).
+    on_bound = which == 'etainf' and v0 <= 1e-8 * D.eta.min()
     if on_bound:
         v0 = 1e-8 * D.eta.min()
     if step is None:
@@ -669,9 +670,9 @@ def profile_interval(D, which, fit, thr, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9
                 opened = True; break
             if which in ('lam',) and not (np.exp(D.lam_window(*win)[0]) <= v <= np.exp(D.lam_window(*win)[1])):
                 opened = True; break
-            if on_bound and v > 10 * D.eta.max():
+            if which == 'etainf' and sgn > 0 and v > 10 * D.eta.max():
                 opened = True; break
-            if which in ('eta0', 'etainf') and not on_bound and abs(u_new - np.log(v0)) > np.log(1e6):
+            if (which == 'eta0' or (which == 'etainf' and sgn < 0)) and abs(u_new - np.log(v0)) > np.log(1e6):
                 opened = True; break
             S, thn, pars = profile_value_global(D, which, v, th, a_bounds, n_bounds, win)
             path.append((v, S))
@@ -692,6 +693,11 @@ def profile_interval(D, which, fit, thr, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9
                 break
             prevu, u, th = u_new, u_new, thn
             h = min(h * 1.25, 0.2 if logscale else 0.02)
+        if which == 'etainf' and sgn < 0 and found is None:
+            # the profile stays below the bound far below the estimate: if it does so at the
+            # constraint eta_inf = 0 as well, the lower end is that constraint (closed), not open
+            if profile_value_global(D, which, 0.0, th, a_bounds, n_bounds, win)[0] <= thr:
+                found, opened = 0.0, False
         res[sgn] = (found, opened or found is None)
     lo = res[-1][0]; hi = res[1][0]
     return lo, hi, res[-1][1], res[1][1], sorted(path)

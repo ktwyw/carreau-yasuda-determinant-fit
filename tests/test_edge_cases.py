@@ -166,7 +166,7 @@ def test_durbin_watson_of_zero_residuals_is_nan_without_warning() -> None:
 
 
 @pytest.mark.parametrize("kw", [dict(a_bounds=(0.0, 4.0)), dict(a_bounds=(4.0, 0.3)), dict(n_bounds=(-0.1, 0.9)),
-                                dict(n_bounds=(0.0, 1.0)), dict(na=1), dict(nlam=2), dict(window=(1e2, 1e-2))])
+                                dict(n_bounds=(0.0, 1.0)), dict(n_bounds=(0.9995, 0.9999)), dict(na=1), dict(nlam=2), dict(window=(1e2, 1e-2))])
 def test_invalid_search_settings_are_rejected(kw) -> None:
     gd, eta = synthetic_data(eta0=100.0, etainf=0.1, lam=1.0, a=2.0, n=0.3, noise=0.01, seed=1)
     with pytest.raises(ValueError):
@@ -176,3 +176,27 @@ def test_invalid_search_settings_are_rejected(kw) -> None:
 def test_flow_rate_rejects_non_positive_wall_stress() -> None:
     with pytest.raises(ValueError, match="positive"):
         cyfit.apparent_shear_rate([[100.0, 0.1, 1.0, 2.0, 0.3]], [0.0, 1.0])
+
+
+def test_eta_inf_interval_reaching_the_constraint_is_closed() -> None:
+    # fitted eta_inf > 0, but the data do not exclude eta_inf = 0: the lower end is the
+    # constraint, not an open end (version 1.0.2)
+    k = np.arange(41)
+    gd = 0.01 * 10 ** (k / 8)
+    eta = 1e4 * (1 + gd ** 1.5) ** ((0.2 - 1) / 1.5) * (1 + 0.02 * np.sin(7 * k))
+    fit = cyfit.fit_carreau_yasuda(gd, eta, log_polish=False)
+    assert fit.etainf > 0
+    lo, hi = fit.profile_intervals(which=("etainf",))["etainf"]
+    assert lo == 0.0 and hi is not None and hi > fit.etainf
+
+
+def test_eta_inf_interval_of_a_fit_just_above_the_constraint() -> None:
+    # a fitted eta_inf within rounding of zero is treated like the constraint itself: closed
+    # lower end at 0 and the same upper end as for eta_inf = 0 (version 1.0.2)
+    gd, eta = synthetic_data(eta0=1e4, etainf=0.0, lam=1.0, a=1.5, n=0.2, noise=0.02, seed=2)
+    fit = cyfit.fit_carreau_yasuda(gd, eta, log_polish=False)
+    fw = {k: getattr(fit, k) for k in ("eta0", "etainf", "lam", "a", "n")}
+    thr = fit.threshold(1)
+    lo0, hi0, *_ = cyfit.profile_interval(fit.data, "etainf", fw, thr, fit.a_bounds, fit.n_bounds)
+    lo1, hi1, *_ = cyfit.profile_interval(fit.data, "etainf", dict(fw, etainf=1e-10), thr, fit.a_bounds, fit.n_bounds)
+    assert lo0 == lo1 == 0.0 and hi0 is not None and abs(hi1 / hi0 - 1) < 1e-6

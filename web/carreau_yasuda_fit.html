@@ -433,7 +433,7 @@ math { font-size: 1em; }
     <li>Confidence sets use the likelihood-ratio bound S<sub>p</sub> ≤ S<sub>min</sub>[1 + p/(m − 5) f<sub>0.95</sub>(p, m − 5)], with f<sub>0.95</sub> the 95% quantile of the Fisher distribution: p = 2 for the joint (a, n) region, p = 1 for the profile intervals, which are computed by continuation from the optimum.</li>
   </ol>
   <p>The Python package in the <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">GitHub repository</a> implements the same method and reproduces the paper's results; this page gives the same fit and intervals to within about 1 part in 10⁶. The flow-rate band samples parameter sets from the 95% profile set on a grid, so it is an inner estimate of the range.</p>
-  <p>Method: Y. Wang, “Fitting the Carreau–Yasuda model without starting values and identifying the measurements that are missing”, submitted to the <i>Journal of Rheology</i> (2026), which extends <a href="https://doi.org/10.1016/j.apm.2007.09.010">G. Mullineux, Appl. Math. Modelling 32 (2008) 2538–2551</a>. App and code: version 1.0.1, MIT license, <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">github.com/ktwyw/carreau-yasuda-determinant-fit</a>. Contact: Yanwei Wang, Nazarbayev University, yanwei.wang@nu.edu.kz.</p>
+  <p>Method: Y. Wang, “Fitting the Carreau–Yasuda model without starting values and identifying the measurements that are missing”, submitted to the <i>Journal of Rheology</i> (2026), which extends <a href="https://doi.org/10.1016/j.apm.2007.09.010">G. Mullineux, Appl. Math. Modelling 32 (2008) 2538–2551</a>. App and code: version 1.0.2, MIT license, <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">github.com/ktwyw/carreau-yasuda-determinant-fit</a>. Contact: Yanwei Wang, Nazarbayev University, yanwei.wang@nu.edu.kz.</p>
 </footer>
 
 <script>
@@ -757,10 +757,11 @@ const CY = (() => {
   function profileCore(R, which, level, B) {
     const thr = threshold(R.Smin, R.D.m, 1, level), logscale = which !== "n";
     let v0 = { eta0: R.eta0, etainf: R.etainf, lam: R.lam, a: R.a, n: R.n }[which];
-    // fit on the constraint eta_inf = 0: the lower end is the constraint itself (closed), and the
-    // upper end is searched from far below the data up to the largest measured viscosity
-    const onBound = which === "etainf" && v0 <= 0;
+    // fit on (or within rounding of) the constraint eta_inf = 0: the lower end is the constraint
+    // itself (closed), and the upper end is searched from far below the data.  The upper end of
+    // eta_inf is searched up to ten times the largest measured viscosity (eta_inf <= eta everywhere).
     let etaMin = Infinity, etaMax = 0; for (const e of R.D.eta) { etaMin = Math.min(etaMin, e); etaMax = Math.max(etaMax, e); }
+    const onBound = which === "etainf" && v0 <= 1e-8 * etaMin;
     if (onBound) v0 = 1e-8 * etaMin;
     const lw = lamWindow(R.D, B.win[0], B.win[1]), inside = [], res = {};
     for (const sgn of [-1, 1]) {
@@ -772,8 +773,8 @@ const CY = (() => {
         if (which === "a" && !(v >= B.aB[0] && v <= B.aB[1])) break;
         if (which === "n" && !(v >= B.nB[0] && v <= B.nB[1])) break;
         if (which === "lam" && !(Math.log(v) >= lw[0] && Math.log(v) <= lw[1])) break;
-        if (onBound && v > 10 * etaMax) break;
-        if ((which === "eta0" || which === "etainf") && !onBound && Math.abs(un - Math.log(v0)) > Math.log(1e6)) break;
+        if (which === "etainf" && sgn > 0 && v > 10 * etaMax) break;
+        if ((which === "eta0" || (which === "etainf" && sgn < 0)) && Math.abs(un - Math.log(v0)) > Math.log(1e6)) break;
         const pv = profileValueGlobal(R, which, v, th, B);
         if (pv.S > thr) {
           // bisection on the crossing, with the same (continuation + grid start) evaluation
@@ -789,6 +790,9 @@ const CY = (() => {
         prevu = un; u = un; th = pv.th;
         h = Math.min(h * 1.25, logscale ? 0.2 : 0.02);
       }
+      // the profile stays below the bound far below the estimate: if it does so at the
+      // constraint eta_inf = 0 as well, the lower end is that constraint (closed), not open
+      if (which === "etainf" && sgn < 0 && found === null && profileValueGlobal(R, which, 0, th, B).S <= thr) found = 0;
       res[sgn] = found;
     }
     return { lo: res[-1], hi: res[1], inside, thr };
@@ -1319,7 +1323,7 @@ function mapChart(el, R) {
   const svg = mk("svg", { viewBox: `0 0 ${W} ${H}` }); el.innerHTML = ""; el.appendChild(svg);
   const defs = mk("defs", {}); const pat = mk("pattern", { id: "hatch", width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
   pat.appendChild(mk("line", { x1: 0, y1: 0, x2: 0, y2: 7, stroke: "rgba(255,255,255,0.75)", "stroke-width": 1.2 })); defs.appendChild(pat); svg.appendChild(defs);
-  const Z = R.Smap.map(row => Array.from(row, v => Math.log10(v / R.Smin)));
+  const Z = R.Smap.map(row => Array.from(row, v => Math.log10(Math.max(v, R.Smin) / R.Smin)));   // nodes that round to zero
   for (let i = 0; i < na; i++) for (let j = 0; j < nn; j++) {
     const x = sx(ea[i]), y = sy(en[j + 1]), w = sx(ea[i + 1]) - x + 0.6, h = sy(en[j]) - y + 0.6;
     svg.appendChild(mk("rect", { x, y, width: w, height: h, fill: viridis(Z[i][j] / 2) }));
@@ -1402,7 +1406,7 @@ $("btn-dl-map").addEventListener("click", () => {
 $("btn-dl-json").addEventListener("click", () => {
   if (!current) return; const { R, diag, iv, wald, source, band } = current;
   saveFile("carreau_yasuda_fit.json", JSON.stringify({
-    software: "carreau_yasuda_fit.html 1.0.1, https://github.com/ktwyw/carreau-yasuda-determinant-fit",
+    software: "carreau_yasuda_fit.html 1.0.2, https://github.com/ktwyw/carreau-yasuda-determinant-fit",
     method: "consistency-determinant fit without starting values of the Carreau-Yasuda model (relative least squares)", source,
     eta0: R.eta0, eta_inf: R.etainf, lambda_s: R.lam, a: R.a, n: R.n, S_w: R.S, points: R.D.m,
     a_bounds: R.aBounds, n_bounds: R.nBounds, grid: R.grid, at_bound: R.atBound, eta_inf_constraint_active: R.etaInfActive,

@@ -57,12 +57,18 @@ def test_javascript_edge_cases_match_python(tmp_path: Path) -> None:
     # eta_inf on its constraint (closed interval [0, hi]), noise-free data, and the t quantile
     gd, eta = synthetic_data(eta0=1e4, etainf=0.0, lam=1.0, a=1.5, n=0.2, noise=0.02, seed=2)
     g0, e0 = synthetic_data(eta0=100.0, etainf=0.1, lam=1.0, a=2.0, n=0.3, noise=0.0)
+    k = np.arange(41)
+    g2 = 0.01 * 10 ** (k / 8)
+    e2 = 1e4 * (1 + g2 ** 1.5) ** ((0.2 - 1) / 1.5) * (1 + 0.02 * np.sin(7 * k))
     script = tmp_path / "edge.js"
     script.write_text(_core() + f"""
 const R = CY.fit({json.dumps(gd.tolist())}, {json.dumps(eta.tolist())});
 const iv = CY.profileInterval(R, "etainf");
 const E = CY.fit({json.dumps(g0.tolist())}, {json.dumps(e0.tolist())}, {{grid: [11, 11, 81]}});
-console.log(JSON.stringify({{etainf: R.etainf, lo: iv.lo, hi: iv.hi, Smin: E.Smin, exact: E.exact, t: CY.tQuantile(0.995, 1)}}));
+const R2 = CY.fit({json.dumps(g2.tolist())}, {json.dumps(e2.tolist())});
+const iv2 = CY.profileInterval(R2, "etainf");
+console.log(JSON.stringify({{etainf: R.etainf, lo: iv.lo, hi: iv.hi, Smin: E.Smin, exact: E.exact, t: CY.tQuantile(0.995, 1),
+  etainf2: R2.etainf, lo2: iv2.lo, hi2: iv2.hi}}));
 """, encoding="utf-8")
     out = json.loads(subprocess.run(["node", str(script)], capture_output=True, text=True, check=True).stdout)
     fit = fit_carreau_yasuda(gd, eta, log_polish=False)
@@ -71,3 +77,18 @@ console.log(JSON.stringify({{etainf: R.etainf, lo: iv.lo, hi: iv.hi, Smin: E.Smi
     assert abs(out["hi"] / hi - 1) < 1e-4
     assert out["Smin"] > 0 and out["exact"] is True
     assert abs(out["t"] - 63.6567) < 1e-3
+    lo2, hi2 = fit_carreau_yasuda(g2, e2, log_polish=False).profile_intervals(which=("etainf",))["etainf"]
+    assert out["etainf2"] > 0 and out["lo2"] == 0 and lo2 == 0.0 and abs(out["hi2"] / hi2 - 1) < 1e-4
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is not installed")
+def test_javascript_map_of_exact_newtonian_data_is_finite(tmp_path: Path) -> None:
+    gd = np.geomspace(0.01, 100, 20)
+    script = tmp_path / "newt.js"
+    script.write_text(_core() + f"""
+const R = CY.fit({json.dumps(gd.tolist())}, {json.dumps([5.0] * 20)}, {{grid: [11, 11, 81]}});
+const Z = R.Smap.flatMap(r => Array.from(r)).map(v => Math.log10(Math.max(v, R.Smin) / R.Smin));
+console.log(JSON.stringify({{Smin: R.Smin, finite: Z.every(Number.isFinite)}}));
+""", encoding="utf-8")
+    out = json.loads(subprocess.run(["node", str(script)], capture_output=True, text=True, check=True).stdout)
+    assert out["Smin"] > 0 and out["finite"]
