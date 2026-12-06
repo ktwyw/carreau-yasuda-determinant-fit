@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carreau–Yasuda fit without starting values</title>
+<meta name="description" content="Least-squares fit, without starting values, of the five-parameter Carreau–Yasuda viscosity model to flow curves of polymer melts and solutions by the consistency-determinant method, with identifiability map, profile-likelihood intervals and goodness of fit. Runs entirely in the browser.">
+<meta name="author" content="Yanwei Wang">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #eef2f4;
+  --surface: #ffffff;
+  --surface-2: #f6f8f9;
+  --ink: #16232d;
+  --ink-2: #4c5b68;
+  --ink-3: #8593a0;
+  --line: #d5dde3;
+  --teal: #0b6b6b;
+  --teal-soft: rgba(11,107,107,0.12);
+  --amber: #b8641a;
+  --amber-soft: rgba(184,100,26,0.14);
+  --danger: #a4322b;
+  --data: #35506a;
+  --focus: #1f7de0;
+  --radius: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12181e;
+    --surface: #1a2229;
+    --surface-2: #202a32;
+    --ink: #e6ecf0;
+    --ink-2: #b3bfc9;
+    --ink-3: #7d8b97;
+    --line: #2f3b46;
+    --teal: #4fb5ae;
+    --teal-soft: rgba(79,181,174,0.16);
+    --amber: #e0a15c;
+    --amber-soft: rgba(224,161,92,0.16);
+    --danger: #e3776f;
+    --data: #9db4ca;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12181e; --surface: #1a2229; --surface-2: #202a32; --ink: #e6ecf0; --ink-2: #b3bfc9;
+  --ink-3: #7d8b97; --line: #2f3b46; --teal: #4fb5ae; --teal-soft: rgba(79,181,174,0.16);
+  --amber: #e0a15c; --amber-soft: rgba(224,161,92,0.16); --danger: #e3776f; --data: #9db4ca;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+*, *::before, *::after { box-sizing: inherit; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+a { color: var(--teal); }
+header.top {
+  padding: 28px 24px 16px;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+header.top h1 {
+  margin: 0 0 4px;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+header.top p {
+  margin: 0;
+  color: var(--ink-2);
+  max-width: 72ch;
+}
+main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px 40px;
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 880px) {
+  main { grid-template-columns: 1fr; }
+  header.top { padding: 20px 16px 12px; }
+  main { padding: 0 16px 32px; }
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.panel > .body { padding: 16px; }
+.panel h2 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+/* segmented source switch */
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.seg button {
+  background: var(--surface-2);
+  border: 0;
+  padding: 8px 6px;
+  font: inherit;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--teal); color: #fff; }
+.seg button:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 1px;
+}
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.fields label, .field label { display: block; font-size: 0.82rem; color: var(--ink-2); margin-bottom: 3px; }
+.fields input, .field input, .field select, textarea {
+  width: 100%;
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.field { margin-top: 10px; }
+.fields .wide { grid-column: 1 / -1; }
+textarea { min-height: 140px; resize: vertical; font-size: 0.9rem; }
+.btn {
+  font: inherit;
+  font-weight: 500;
+  border: 1px solid var(--teal);
+  background: var(--teal);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.btn.quiet { background: transparent; color: var(--teal); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.drop {
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 18px 14px;
+  text-align: center;
+  color: var(--ink-2);
+  background: var(--surface-2);
+}
+.drop.over { border-color: var(--teal); background: var(--teal-soft); }
+.drop input { display: none; }
+.note { font-size: 0.84rem; color: var(--ink-3); margin: 8px 0 0; }
+.msg { margin-top: 12px; font-size: 0.88rem; }
+.msg.error { color: var(--danger); }
+.msg.ok { color: var(--ink-2); }
+/* hero equation */
+.hero {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.equation {
+  font-size: clamp(1.5rem, 3.4vw, 2.4rem);
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.equation .k { color: var(--teal); }
+.equation .n { color: var(--amber); }
+.equation sup { font-size: 0.6em; }
+.equation .unit { font-size: 0.5em; color: var(--ink-3); font-weight: 400; margin-left: 6px; }
+.equation.idle { color: var(--ink-3); font-weight: 400; }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 20px;
+  margin-top: 14px;
+}
+.stat .l { font-size: 0.8rem; color: var(--ink-2); }
+.stat .v { font-size: 1.05rem; font-weight: 500; }
+.stat .se { font-size: 0.8rem; color: var(--ink-3); }
+.charts { display: grid; grid-template-columns: 1fr; gap: 0; }
+.chart-block { padding: 14px 20px 8px; border-bottom: 1px solid var(--line); }
+.chart-block:last-child { border-bottom: 0; }
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.chart-head h3 { margin: 0; font-size: 0.95rem; font-weight: 600; }
+.chart-head p { margin: 0; font-size: 0.84rem; color: var(--ink-2); max-width: 70ch; }
+.chart-wrap { position: relative; height: 320px; margin-top: 8px; }
+.chart-wrap svg { width: 100%; height: 100%; display: block; font-family: inherit; }
+.chart-wrap text { fill: var(--ink-2); font-size: 12px; }
+.chart-wrap .axis { stroke: var(--ink-2); stroke-width: 1; }
+.chart-wrap .grid { stroke: var(--line); stroke-width: 1; }
+@media (max-width: 600px) { .chart-wrap { height: 260px; } }
+.toggle { font-size: 0.84rem; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+details { padding: 12px 20px 16px; }
+details summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; margin-top: 10px; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 500; color: var(--ink-2); }
+tr.best td { background: var(--teal-soft); }
+.table-scroll { overflow-x: auto; }
+footer.method {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px 48px;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+footer.method h2 { font-size: 1rem; color: var(--ink); margin: 0 0 6px; }
+footer.method ol { padding-left: 20px; margin: 6px 0; }
+footer.method li { margin: 4px 0; }
+footer.method code { background: var(--surface-2); padding: 1px 5px; border-radius: 3px; font-size: 0.86em; }
+.det {
+  display: inline-grid; grid-template-columns: auto auto auto; gap: 2px 14px;
+  padding: 4px 10px; border-left: 1px solid var(--ink-2); border-right: 1px solid var(--ink-2);
+  font-size: 0.86rem; margin: 6px 0; vertical-align: middle;
+}
+.gd { position: relative; display: inline-block; font-style: italic; }
+.gd::after { content: ""; position: absolute; left: 52%; top: -0.04em; width: 0.17em; height: 0.17em; border-radius: 50%; background: currentColor; transform: translateX(-50%); }
+math { font-size: 1em; }
+.equation math .k { color: var(--teal); }
+.equation math .n { color: var(--amber); }
+.metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 20px; margin-top: 8px; font-size: 0.88rem; }
+.metrics-grid div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dotted var(--line); padding: 3px 0; }
+.metrics-grid span:first-child { color: var(--ink-2); }
+.verdict { font-weight: 500; }
+.verdict.yes { color: var(--teal); } .verdict.no { color: var(--amber); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.chart-wrap.map { height: 380px; }
+.drop { display: block; cursor: pointer; }
+.equation.cy { font-size: clamp(1.05rem, 2.1vw, 1.5rem); }
+.equation.cy sup { font-size: 0.62em; }
+.flag { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--amber); background: var(--amber-soft); font-size: 0.88rem; }
+.flag:empty { display: none; }
+.busy { color: var(--ink-3); font-style: italic; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Carreau–Yasuda fit without starting values</h1>
+  <p>Fits the five-parameter viscosity model <em>η = η<sub>∞</sub> + (η<sub>0</sub> − η<sub>∞</sub>)[1 + (λ<span class="gd">γ</span>)<sup>a</sup>]<sup>(n−1)/a</sup></em> to a measured flow curve, such as the viscosity master curve of a polymer melt or the flow curve of a polymer solution, by the consistency-determinant method: the two viscosities are eliminated exactly, the time constant λ is the root of a 3 × 3 determinant, and the exponents a and n are scanned on a bounded grid. No starting values are needed, and the same computation gives the identifiability map and profile-likelihood intervals.
+  All computation runs in your browser; uploaded files stay on your machine.</p>
+</header>
+
+<main>
+  <!-- ---------------------------------------------------------------- data -->
+  <section class="panel" aria-labelledby="data-h">
+    <h2 id="data-h">Data</h2>
+    <div class="body">
+      <div class="seg" role="group" aria-label="Data source">
+        <button type="button" data-src="synthetic" aria-pressed="true">Synthetic</button>
+        <button type="button" data-src="upload" aria-pressed="false">Upload CSV</button>
+        <button type="button" data-src="paste" aria-pressed="false">Paste</button>
+      </div>
+
+      <div id="src-synthetic">
+        <div class="fields">
+          <div><label for="s-eta0">Zero-shear viscosity η₀</label><input id="s-eta0" type="number" step="any" value="10000"></div>
+          <div><label for="s-etainf">Infinite-shear viscosity η∞</label><input id="s-etainf" type="number" step="any" min="0" value="10"></div>
+          <div><label for="s-lam">Time constant λ (s)</label><input id="s-lam" type="number" step="any" min="0" value="1"></div>
+          <div><label for="s-a">Yasuda parameter a</label><input id="s-a" type="number" step="any" min="0" value="1.2"></div>
+          <div><label for="s-n">Power-law index n</label><input id="s-n" type="number" step="any" value="0.15"></div>
+          <div><label for="s-noise">Noise (% of viscosity)</label><input id="s-noise" type="number" step="any" min="0" value="2"></div>
+          <div><label for="s-gmin">Lowest shear rate (1/s)</label><input id="s-gmin" type="number" step="any" min="0" value="0.01"></div>
+          <div><label for="s-dec">Decades of shear rate</label><input id="s-dec" type="number" step="any" min="0.5" value="6"></div>
+          <div><label for="s-ppd">Points per decade</label><input id="s-ppd" type="number" step="1" min="1" value="8"></div>
+          <div><label for="s-seed">Random seed</label><input id="s-seed" type="number" step="1" value="1"></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-generate" type="button">Generate and fit</button>
+        </div>
+        <p class="note">The defaults resemble a polymer melt (η∞/η₀ = 10⁻³, a = 1.2, n = 0.15) over six decades. Viscosity in any unit (e.g. Pa·s); the fit is on relative residuals. Narrow the window or raise the noise to see parameters become unidentified.</p>
+      </div>
+
+      <div id="src-upload" hidden>
+        <label class="drop" id="drop">
+          <input id="file" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain">
+          <strong>Choose a CSV file</strong> or drop it here<br>
+          <span class="note">Two columns: shear rate (1/s), viscosity. A header row is optional; comma, semicolon, tab or space separated; decimal commas are accepted.</span>
+        </label>
+        <div class="fields" id="col-pick" hidden style="margin-top:12px">
+          <div><label for="col-x">Shear-rate column</label><select id="col-x"></select></div>
+          <div><label for="col-y">Viscosity column</label><select id="col-y"></select></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-fit-upload" type="button" disabled>Fit this file</button>
+        </div>
+        <p class="msg" id="upload-msg"></p>
+      </div>
+
+      <div id="src-paste" hidden>
+        <div class="field">
+          <label for="paste">Shear rate and viscosity, one pair per line</label>
+          <div class="seg" role="group" aria-label="Example data" style="margin:6px 0 8px"><button type="button" data-ex="melt" aria-pressed="true">Polymer melt</button><button type="button" data-ex="solution" aria-pressed="false">Polymer solution</button><button type="button" data-ex="blood" aria-pressed="false">Blood, narrow window</button></div>
+          <textarea id="paste" spellcheck="false" placeholder="shear_rate_1_s, viscosity_Pa_s
+5.06e-05, 3.547e+08
+8.342e-05, 3.328e+08
+0.0001375, 2.914e+08
+0.0002267, 2.408e+08
+0.0003737, 1.93e+08
+0.0006161, 1.415e+08
+0.001016, 1.038e+08
+0.001674, 7.402e+07
+0.00276, 4.711e+07
+0.00455, 3.113e+07
+0.007501, 2.119e+07
+0.01237, 1.385e+07
+0.02039, 8.995e+06
+0.03361, 5.702e+06
+0.0554, 3.836e+06
+0.09133, 2.569e+06
+0.1506, 1.586e+06
+0.2482, 1.075e+06
+0.4092, 6.822e+05
+0.6746, 4.656e+05
+1.112, 3.104e+05
+1.833, 2.254e+05
+3.022, 1.547e+05
+4.982, 1.187e+05
+8.213, 9.002e+04
+13.54, 7.088e+04
+22.32, 5.486e+04
+36.8, 5.073e+04
+60.66, 4.643e+04
+100, 4.334e+04"></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-fit-paste" type="button">Fit pasted data</button>
+        </div>
+        <p class="note" id="ex-note">Example: a synthetic melt master curve, 30 points over six decades (the paper’s polystyrene fit with 3 % noise). All five parameters are determined. Paste your own data over it, or pick another example.</p>
+        <p class="msg" id="paste-msg"></p>
+      </div>
+
+      <h3 style="font-size:0.9rem;margin:18px 0 6px">Search settings</h3>
+      <div class="fields">
+        <div><label for="amin">a, lower bound</label><input id="amin" type="number" step="any" min="0.01" value="0.3"></div>
+        <div><label for="amax">a, upper bound</label><input id="amax" type="number" step="any" min="0.02" value="4"></div>
+        <div><label for="nmin">n, lower bound</label><input id="nmin" type="number" step="any" min="0" value="0"></div>
+        <div><label for="nmax">n, upper bound</label><input id="nmax" type="number" step="any" max="0.999" value="0.9"></div>
+        <div class="wide"><label for="grid">Grid (a × n × λ)</label>
+          <select id="grid"><option value="25,19,121">coarse, 25 × 19 × 121 (fast)</option><option value="41,46,161" selected>default, 41 × 46 × 161</option><option value="61,91,241">fine, 61 × 91 × 241 (maps)</option></select></div>
+      </div>
+      <p class="note">These bounds are the only inputs besides the data. No starting values and no search intervals are needed for η₀, η∞ or λ; the λ window is set from the measured shear rates.</p>
+      <p class="msg" id="fit-msg"></p>
+    </div>
+  </section>
+
+  <!-- --------------------------------------------------------------- result -->
+  <section class="panel" aria-live="polite">
+    <div class="hero">
+      <p class="equation idle" id="equation">Generate synthetic data or load a file to fit the Carreau–Yasuda model</p>
+      <div class="stats" id="stats" hidden>
+        <div class="stat"><div class="l">Zero-shear viscosity η₀</div><div class="v" id="v-eta0"></div><div class="se" id="ci-eta0"></div></div>
+        <div class="stat"><div class="l">Infinite-shear viscosity η∞</div><div class="v" id="v-etainf"></div><div class="se" id="ci-etainf"></div></div>
+        <div class="stat"><div class="l">Time constant λ</div><div class="v" id="v-lam"></div><div class="se" id="ci-lam"></div></div>
+        <div class="stat"><div class="l">Yasuda parameter a</div><div class="v" id="v-a"></div><div class="se" id="ci-a"></div></div>
+        <div class="stat"><div class="l">Power-law index n</div><div class="v" id="v-n"></div><div class="se" id="ci-n"></div></div>
+        <div class="stat"><div class="l">Points</div><div class="v" id="v-m"></div><div class="se" id="v-src"></div></div>
+        <div class="stat"><div class="l">RMS relative residual</div><div class="v" id="v-rms"></div><div class="se" id="v-S"></div></div>
+      </div>
+      <p class="flag" id="flags"></p>
+      <div class="actions" id="dl" hidden>
+        <button class="btn quiet" id="btn-dl-curve" type="button">Download fitted curve (CSV)</button>
+        <button class="btn quiet" id="btn-dl-json" type="button">Download result (JSON)</button>
+        <button class="btn quiet" id="btn-dl-map" type="button">Download map (CSV)</button>
+        <button class="btn quiet" id="btn-dl-data" type="button">Download the data used (CSV)</button>
+      </div>
+    </div>
+
+    <div class="charts">
+      <div class="chart-block">
+        <div class="chart-head"><div><h3>Flow curve</h3><p>Data and the fit; the shaded bands lie outside the measured shear rates.</p></div></div>
+        <div class="chart-wrap" id="c-fit" role="img" aria-label="Viscosity against shear rate with the fitted curve"></div>
+      </div>
+      <div class="chart-block">
+        <div class="chart-head"><div><h3>Relative residuals</h3><p id="res-note">Fitted minus measured viscosity, relative to the measured value.</p></div></div>
+        <div class="chart-wrap" id="c-res" role="img" aria-label="Relative residuals against shear rate" style="height:230px"></div>
+      </div>
+      <div class="chart-block">
+        <div class="chart-head"><div><h3>The consistency determinant F(λ)</h3><p>At the fitted exponents. F has the sign of the slope of the profiled residual, so its root (dot) is the optimal λ; the dashed curve is the residual profiled over η₀ and η∞, divided by its minimum.</p></div></div>
+        <div class="chart-wrap" id="c-det" role="img" aria-label="Scaled determinant against lambda" style="height:260px"></div>
+        <div class="chart-wrap" id="c-sp" role="img" aria-label="Profiled residual against lambda" style="height:220px"></div>
+      </div>
+      <div class="chart-block">
+        <div class="chart-head"><div><h3>Identifiability map</h3><p>log₁₀(S<sub>p</sub>/S<sub>min</sub>) over the search box, profiled over λ, η₀ and η∞ at every node. Hatched: no interior root (the power-law limit fits better than any finite λ). White contour: joint 95 % region of (a, n).</p></div></div>
+        <div class="chart-wrap map" id="c-map" role="img" aria-label="Identifiability map over a and n"></div>
+      </div>
+      <div class="chart-block">
+        <div class="chart-head"><div><h3>Uncertainty of the tube flow rate</h3><p id="flow-note">Ratio of the largest to the smallest flow rate at the same wall shear stress over the one-parameter 95 % profile set.</p></div></div>
+        <div class="chart-wrap" id="c-flow" role="img" aria-label="Flow-rate ratio against wall shear rate" style="height:260px"></div>
+      </div>
+    </div>
+
+    <div class="chart-block" id="iv-block" hidden>
+      <div class="chart-head"><div><h3>95 % intervals</h3><p>Profile intervals follow the actual residual and may be open where the data do not bound a parameter; linearised (Wald) intervals assume a quadratic residual. Both assume independent errors — check the residuals.</p></div></div>
+      <div class="table-scroll"><table id="t-iv"><thead><tr><th>parameter</th><th>fit</th><th>profile interval</th><th>linearised interval</th></tr></thead><tbody></tbody></table></div>
+      <p class="note">“open”: the profile stays below the 95 % bound up to the search limit. †: the end point moves when the search bounds are widened (a twice as wide, n up to 0.999, λ one decade wider), so it is set by the search bounds rather than by the data.</p>
+      <h4 style="margin:16px 0 0;font-size:0.9rem">Goodness of fit</h4>
+      <div class="metrics-grid" id="metrics"></div>
+      <p class="note" id="dw-note"></p>
+      <h4 style="margin:14px 0 0;font-size:0.9rem">Simpler models fitted to the same data</h4>
+      <p class="note">Special cases and limits of the Carreau–Yasuda model, fitted on the same relative residuals without starting values. The F-test asks whether the extra parameters of the full model are justified; it is approximate, because the Sisko model is a limit of the family and a fit with a parameter at a bound has fewer effective parameters. AICc and BIC: only differences between rows mean anything; the row with the lowest AICc is shaded.</p>
+      <div class="table-scroll"><table id="t-models"><thead><tr><th>model</th><th>p</th><th>parameters</th><th>RMS rel. error</th><th>R² (log η)</th><th>AICc</th><th>BIC</th><th>F-test vs Carreau–Yasuda</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<footer class="method">
+  <h2>How the method works</h2>
+  <p>With relative residuals r<sub>i</sub> = η(<span class="gd">γ</span><sub>i</sub>)/η<sub>i</sub> − 1, the model is linear in η∞ and Δη = η₀ − η∞ at fixed (λ, a, n), so the two viscosities follow from a 2 × 2 least-squares solve (variable projection); when η∞ ≥ 0 is active the solution lies on an edge, which is solved exactly as well.</p>
+  <ol>
+    <li>The two normal equations and the stationarity condition in λ are linear and homogeneous in (η∞, Δη, 1). They have a solution only where the 3 × 3 consistency determinant F(λ) vanishes, which extends Mullineux's method for the Herschel–Bulkley model.</li>
+    <li>F equals det G/(2Δη) · dS<sub>p</sub>/d ln λ, with G the Gram matrix of the two linear columns. Its sign is therefore the sign of the slope of the profiled residual: the root is bracketed and found by bisection, and a node without an interior root marks the power-law (Sisko) limit, where η₀ and λ are not determined separately.</li>
+    <li>The exponents a and n are scanned on a bounded grid; a local least-squares step with the viscosities eliminated is started from each of the lowest local minima of the map (at most five), and the lowest result is kept. The profiled residual at every node is the identifiability map.</li>
+    <li>Confidence sets use the likelihood-ratio bound S<sub>p</sub> ≤ S<sub>min</sub>[1 + p/(m − 5) F<sub>0.95</sub>(p, m − 5)]: p = 2 for the joint (a, n) region, p = 1 for the profile intervals, which are computed by continuation from the optimum.</li>
+  </ol>
+  <p>The Python package in the <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">GitHub repository</a> implements the same method and reproduces the paper's results; this page gives the same fit and intervals to within about 1 part in 10⁶. The flow-rate band samples parameter sets from the 95 % profile set on a grid, so it is an inner estimate of the range.</p>
+  <p>Method: Y. Wang, “Fitting the Carreau–Yasuda model without starting values and identifying the measurements that are missing”, submitted to the <i>Journal of Rheology</i> (2026), which extends <a href="https://doi.org/10.1016/j.apm.2007.09.010">G. Mullineux, Appl. Math. Modelling 32 (2008) 2538–2551</a>. App and code: version 1.0.0, MIT licence, <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">github.com/ktwyw/carreau-yasuda-determinant-fit</a>. Contact: Yanwei Wang, Nazarbayev University, yanwei.wang@nu.edu.kz.</p>
+</footer>
+
+<script>
+/* CORE-BEGIN */
+// Carreau-Yasuda fit without starting values: the arithmetic of cyfit/core.py in JavaScript.
+const CY = (() => {
+  "use strict";
+  const P_MODEL = 5;
+
+  // ln(1 + x^a) and z = a ln x without forming x^a, so that large x cannot overflow
+  function ln1pXa(x, a) {
+    const z = a * Math.log(x);
+    return [z > 0 ? z + Math.log1p(Math.exp(-z)) : Math.log1p(Math.exp(z)), z];
+  }
+  const gFun = (x, a, n) => Math.exp((n - 1) / a * ln1pXa(x, a)[0]);
+  const expit = z => z >= 0 ? 1 / (1 + Math.exp(-z)) : Math.exp(z) / (1 + Math.exp(z));
+
+  function cyEta(gd, p) {
+    const [e0, ei, lam, a, n] = p;
+    return ei + (e0 - ei) * gFun(lam * gd, a, n);
+  }
+
+  function makeData(gd, eta) {
+    const idx = gd.map((_, i) => i).sort((i, j) => gd[i] - gd[j]);
+    const g = Float64Array.from(idx.map(i => gd[i])), e = Float64Array.from(idx.map(i => eta[i]));
+    const m = g.length;
+    let nU = 0;
+    for (let i = 0; i < m; i++) nU += 1 / (e[i] * e[i]);
+    nU = Math.sqrt(nU);
+    const Ut = new Float64Array(m);
+    let bU = 0;
+    for (let i = 0; i < m; i++) { Ut[i] = 1 / e[i] / nU; bU += Ut[i]; }
+    return { gd: g, eta: e, m, nU, Ut, bU };
+  }
+
+  // ln(lambda) window: two decades beyond 1/gd_max and 1/gd_min
+  function lamWindow(D, below = 1e-2, above = 1e2) {
+    return [Math.log(below / D.gd[D.m - 1]), Math.log(above / D.gd[0])];
+  }
+
+  // Residual profiled over (eta_inf, Delta) at fixed (lambda, a, n), with the edge rule,
+  // and optionally the scaled consistency determinant F (F0 on the edge eta_inf = 0).
+  function solve(D, lnlam, a, n, wantF) {
+    const lam = Math.exp(lnlam), m = D.m, ex = (n - 1) / a;
+    let sVV = 0, sUV = 0, sV = 0, sPP = 0, sPU = 0, sPV = 0, sP = 0;
+    for (let i = 0; i < m; i++) {
+      const [l1, z] = ln1pXa(lam * D.gd[i], a), gi = Math.exp(ex * l1);
+      const V = gi / D.eta[i];
+      sVV += V * V; sUV += D.Ut[i] * V; sV += V;
+      if (wantF) {
+        const P = (n - 1) * expit(z) * gi / D.eta[i];     // lambda dg/dlambda / eta
+        sPP += P * P; sPU += P * D.Ut[i]; sPV += P * V; sP += P;
+      }
+    }
+    const nV = Math.sqrt(sVV), rho = sUV / nV, bv = sV / nV, bU = D.bU;
+    const det = 1 - rho * rho;
+    const ei = (bU - rho * bv) / det, dd = (bv - rho * bU) / det;
+    const Sunc = m - ei * bU - dd * bv, Scon = m - bv * bv, Snewt = m - bU * bU;
+    const infeas = !(ei >= 0) || !(dd >= 0) || det < 1e-13 || !isFinite(ei) || !isFinite(dd);
+    const newt = infeas && Snewt < Scon, con = infeas && !newt;
+    const S = Math.max(0, con ? Scon : newt ? Snewt : Sunc);   // >= 0 despite rounding on exact data
+    const EI = con ? 0 : newt ? bU : ei, DD = con ? bv : newt ? 0 : dd;
+    const out = { S, etainf: EI / D.nU, delta: DD / nV, con, newt };
+    if (wantF) {
+      const nP = Math.sqrt(sPP), pu = sPU / nP, pv = sPV / (nP * nV), bp = sP / nP;
+      const Func = -bp + bv * pv + rho * rho * bp - rho * bv * pu - bU * rho * pv + bU * pu;
+      out.F = newt ? 0 : con ? (-bp + bv * pv) : Func;   // F = 0 on the Newtonian edge (S independent of lambda)
+      out.Func = Func;
+      out.Fid = det * (ei * pu + dd * pv - bp);   // det G * sum q r on the unconstrained solution
+    }
+    return out;
+  }
+
+  function residuals(D, th) {           // th = [ln lambda, ln a, n]; viscosities eliminated
+    const [lnlam, lna, n] = th, a = Math.exp(lna), lam = Math.exp(lnlam);
+    const s = solve(D, lnlam, a, n, false), r = new Float64Array(D.m);
+    for (let i = 0; i < D.m; i++) {
+      const g = gFun(lam * D.gd[i], a, n);
+      r[i] = s.etainf / D.eta[i] + s.delta * g / D.eta[i] - 1;
+    }
+    return { r, s };
+  }
+  const sumsq = r => { let S = 0; for (let i = 0; i < r.length; i++) S += r[i] * r[i]; return S; };
+
+  function solve3(A, b) {               // Gaussian elimination with partial pivoting
+    const M = A.map((row, i) => [...row, b[i]]), n = b.length;
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      if (Math.abs(M[p][c]) < 1e-300) return null;
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let r = c + 1; r < n; r++) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+    }
+    const x = new Array(n).fill(0);
+    for (let r = n - 1; r >= 0; r--) { let s = M[r][n]; for (let k = r + 1; k < n; k++) s -= M[r][k] * x[k]; x[r] = s / M[r][r]; }
+    return x;
+  }
+
+  // Bounded Levenberg-Marquardt on a residual vector resid(th) of k parameters
+  function lm(resid, th0, lb, ub, maxIt = 400) {
+    const K = th0.length, clip = th => th.map((v, k) => Math.min(ub[k], Math.max(lb[k], v)));
+    let th = clip(th0), r = resid(th), S = sumsq(r), mu = 1e-3;
+    const m = r.length;
+    for (let it = 0; it < maxIt; it++) {
+      const J = [];
+      for (let k = 0; k < K; k++) {
+        const h = 1e-6 * Math.max(1, Math.abs(th[k]));
+        const tp = th.slice(), tm = th.slice();
+        tp[k] = Math.min(ub[k], th[k] + h); tm[k] = Math.max(lb[k], th[k] - h);
+        const rp = resid(tp), rm = resid(tm), dk = tp[k] - tm[k];
+        J.push(Float64Array.from(rp, (v, i) => dk > 0 ? (v - rm[i]) / dk : 0));
+      }
+      const A = Array.from({ length: K }, () => new Array(K).fill(0)), g = new Array(K).fill(0);
+      for (let p = 0; p < K; p++) {
+        for (let q = 0; q < K; q++) { let s = 0; for (let i = 0; i < m; i++) s += J[p][i] * J[q][i]; A[p][q] = s; }
+        let s = 0; for (let i = 0; i < m; i++) s += J[p][i] * r[i]; g[p] = s;
+      }
+      let accepted = false, step = 0;
+      while (mu < 1e14) {
+        const B = A.map((row, p) => row.map((v, q) => v + (p === q ? mu * (A[p][p] + 1e-12) : 0)));
+        const d = solve3(B, g.map(v => -v));
+        if (!d) { mu *= 10; continue; }
+        const tn = clip(th.map((v, k) => v + d[k])), rn = resid(tn), Sn = sumsq(rn);
+        if (isFinite(Sn) && Sn < S) {
+          step = Math.max(...tn.map((v, k) => Math.abs(v - th[k])));
+          const dS = S - Sn;
+          th = tn; r = rn; S = Sn; mu = Math.max(mu / 3, 1e-15); accepted = true;
+          if (dS < 1e-15 * S && step < 1e-12) it = maxIt;
+          break;
+        }
+        mu *= 4;
+      }
+      if (!accepted) break;
+    }
+    return { th, S };
+  }
+  const refine = (D, th0, lb, ub) => lm(th => residuals(D, th).r, th0, lb, ub);
+
+  // The fit without starting values: grid over (a, n), lambda by bisection on F, local refinement.
+  function fit(gdIn, etaIn, opt = {}) {
+    const t0 = (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const D = makeData(gdIn, etaIn);
+    const aB = opt.aBounds || [0.3, 4.0], nB = opt.nBounds || [0.0, 0.9];
+    const [na, nn, nlam] = opt.grid || [41, 46, 161];
+    const LW = lamWindow(D);
+    const ag = Array.from({ length: na }, (_, i) => aB[0] * Math.pow(aB[1] / aB[0], i / (na - 1)));
+    const ng = Array.from({ length: nn }, (_, j) => nB[0] + (nB[1] - nB[0]) * j / (nn - 1));
+    const L = Array.from({ length: nlam }, (_, l) => LW[0] + (LW[1] - LW[0]) * l / (nlam - 1));
+    const N3 = na * nn * nlam;
+    const S3 = new Float64Array(N3), E03 = new Float64Array(N3), EI3 = new Float64Array(N3);
+    const Smap = [], LAM = [], FLAG = [], EIm = [], E0m = [];
+    for (let i = 0; i < na; i++) {
+      Smap.push(new Float64Array(nn)); LAM.push(new Float64Array(nn)); FLAG.push(new Int8Array(nn));
+      EIm.push(new Float64Array(nn)); E0m.push(new Float64Array(nn));
+      for (let j = 0; j < nn; j++) {
+        const a = ag[i], n = ng[j], base = (i * nn + j) * nlam;
+        let k = 0, Sk = Infinity;
+        for (let l = 0; l < nlam; l++) {
+          const s = solve(D, L[l], a, n, false);
+          S3[base + l] = s.S; EI3[base + l] = s.etainf; E03[base + l] = s.etainf + s.delta;
+          if (s.S < Sk) { Sk = s.S; k = l; }
+        }
+        const flag = k === 0 ? -1 : k === nlam - 1 ? 1 : 0;
+        let lnl = L[k];
+        if (flag === 0) {
+          let lo = L[k - 1], hi = L[k + 1];
+          if (solve(D, lo, a, n, true).F < 0 && solve(D, hi, a, n, true).F > 0) {
+            for (let it = 0; it < 60; it++) { const mid = 0.5 * (lo + hi); if (solve(D, mid, a, n, true).F < 0) lo = mid; else hi = mid; }
+            lnl = 0.5 * (lo + hi);
+          }
+        }
+        let s = solve(D, lnl, a, n, false);
+        if (s.S > Sk) { lnl = L[k]; s = solve(D, lnl, a, n, false); }
+        Smap[i][j] = s.S; LAM[i][j] = lnl; FLAG[i][j] = flag; EIm[i][j] = s.etainf; E0m[i][j] = s.etainf + s.delta;
+      }
+    }
+    let bi = -1, bj = -1, bS = Infinity, gi = 0, gj = 0, gS = Infinity;
+    for (let i = 0; i < na; i++) for (let j = 0; j < nn; j++) {
+      const S = Smap[i][j];
+      if (FLAG[i][j] === 0 && S < bS) { bS = S; bi = i; bj = j; }
+      if (S < gS) { gS = S; gi = i; gj = j; }
+    }
+    const anyInterior = bi >= 0;
+    if (!anyInterior) { bi = gi; bj = gj; }
+    const lb = [LW[0], Math.log(aB[0]), nB[0]], ub = [LW[1], Math.log(aB[1]), Math.min(nB[1], 0.999)];
+    // refine from the (at most five) lowest local minima of the map among the nodes with an
+    // interior root, and keep the lowest result, so that a second basin is not missed
+    let cand = [];
+    if (anyInterior) {
+      const val = (i, j) => (i < 0 || j < 0 || i >= na || j >= nn || FLAG[i][j] !== 0) ? Infinity : Smap[i][j];
+      for (let i = 0; i < na; i++) for (let j = 0; j < nn; j++) {
+        if (FLAG[i][j] !== 0) continue;
+        let isMin = true;
+        for (let di = -1; di <= 1 && isMin; di++) for (let dj = -1; dj <= 1; dj++) if ((di || dj) && val(i + di, j + dj) < Smap[i][j]) { isMin = false; break; }
+        if (isMin) cand.push([i, j]);
+      }
+      cand.sort((p, q) => Smap[p[0]][p[1]] - Smap[q[0]][q[1]]);
+      cand = cand.slice(0, 5);
+    } else cand = [[bi, bj]];
+    let ref = null;
+    for (const [ic, jc] of cand) {
+      const rc = refine(D, [LAM[ic][jc], Math.log(ag[ic]), ng[jc]], lb, ub);
+      if (!ref || rc.S < ref.S) ref = rc;
+    }
+    const [lnlam, lna, n] = ref.th, a = Math.exp(lna), lam = Math.exp(lnlam);
+    const s = solve(D, lnlam, a, n, true);
+    const near = (v, b) => Math.abs(v - b) <= 1e-6 * Math.max(1, Math.abs(b));
+    const p = [s.etainf + s.delta, s.etainf, lam, a, n];
+    let Smin = s.S;
+    for (let i = 0; i < na; i++) for (let j = 0; j < nn; j++) Smin = Math.min(Smin, Smap[i][j]);
+    const t1 = (typeof performance !== "undefined" ? performance.now() : Date.now());
+    return {
+      D, ag, ng, L, LW, S3, E03, EI3, Smap, LAM, FLAG, EIm, E0m, aBounds: aB, nBounds: nB, grid: [na, nn, nlam],
+      best: { i: bi, j: bj, noInteriorRoot: !anyInterior || FLAG[gi][gj] !== 0 },
+      params: p, eta0: p[0], etainf: p[1], lam, a, n, S: s.S, Smin, Fopt: s.F, etaInfActive: s.con,
+      atBound: { lam: near(lnlam, lb[0]) || near(lnlam, ub[0]), a: near(lna, lb[1]) || near(lna, ub[1]), n: near(n, lb[2]) || near(n, ub[2]) },
+      time_ms: t1 - t0,
+    };
+  }
+
+  // ------------------------------------------------------------------ statistics
+  function lnGamma(z) { const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5]; let x = z, y = z, t = x + 5.5; t -= (x + 0.5) * Math.log(t); let ser = 1.000000000190015; for (let j = 0; j < 6; j++) ser += c[j] / ++y; return -t + Math.log(2.5066282746310005 * ser / x); }
+  function betacf(a, b, x) { const MAXIT = 300, EPS = 3e-14, FPMIN = 1e-300; const qab = a + b, qap = a + 1, qam = a - 1; let c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; let h = d; for (let m = 1; m <= MAXIT; m++) { const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d; h *= d * c; aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < EPS) break; } return h; }
+  function betainc(a, b, x) { if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+  function tCdf(t, df) { const x = df / (df + t * t); const p = 0.5 * betainc(df / 2, 0.5, x); return t >= 0 ? 1 - p : p; }
+  function tQuantile(prob, df) { let lo = 0, hi = 50; for (let i = 0; i < 200; i++) { const mid = 0.5 * (lo + hi); if (tCdf(mid, df) < prob) lo = mid; else hi = mid; } return 0.5 * (lo + hi); }
+  function fSurvival(F, d1, d2) { if (!(F > 0)) return 1; return betainc(d2 / 2, d1 / 2, d2 / (d2 + d1 * F)); }
+  function fQuantile(prob, d1, d2) { let lo = 0, hi = 1; while (1 - fSurvival(hi, d1, d2) < prob) hi *= 2; for (let i = 0; i < 200; i++) { const mid = 0.5 * (lo + hi); if (1 - fSurvival(mid, d1, d2) < prob) lo = mid; else hi = mid; } return 0.5 * (lo + hi); }
+  function erfc(x) {   // Numerical Recipes erfcc, relative error < 1.2e-7
+    const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+    const y = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? y : 2 - y;
+  }
+  const normSf = z => 0.5 * erfc(z / Math.SQRT2);
+
+  // Likelihood-ratio (F-type) bound for p profiled parameters (Bates & Watts)
+  function threshold(Smin, m, p, level = 0.95) { return Smin * (1 + p / (m - P_MODEL) * fQuantile(level, p, m - P_MODEL)); }
+
+  // ---------------------------------------------------- exact one-parameter profiles
+  // Residual with parameter `which` fixed at v; th holds the remaining non-linear parameters:
+  //   a: (ln lam, n)   n: (ln lam, ln a)   lam: (ln a, n)   eta0, etainf: (ln lam, ln a, n)
+  function fixedResid(D, which, v, th) {
+    let lnlam, a, n;
+    if (which === "a") { [lnlam, n] = th; a = v; }
+    else if (which === "n") { lnlam = th[0]; a = Math.exp(th[1]); n = v; }
+    else if (which === "lam") { a = Math.exp(th[0]); n = th[1]; lnlam = Math.log(v); }
+    else { lnlam = th[0]; a = Math.exp(th[1]); n = th[2]; }
+    const lam = Math.exp(lnlam), m = D.m, g = new Float64Array(m), r = new Float64Array(m);
+    for (let i = 0; i < m; i++) g[i] = gFun(lam * D.gd[i], a, n);
+    let p;
+    if (which === "a" || which === "n" || which === "lam") {
+      const s = solve(D, lnlam, a, n, false);
+      for (let i = 0; i < m; i++) r[i] = s.etainf / D.eta[i] + s.delta * g[i] / D.eta[i] - 1;
+      p = [s.etainf + s.delta, s.etainf, lam, a, n];
+    } else if (which === "eta0") {            // eta = eta0 g + eta_inf (1 - g), eta_inf in [0, eta0]
+      let cc = 0, cb = 0;
+      for (let i = 0; i < m; i++) { const c = (1 - g[i]) / D.eta[i], b = 1 - v * g[i] / D.eta[i]; cc += c * c; cb += c * b; }
+      const ei = Math.max(0, Math.min(v, cb / cc));
+      for (let i = 0; i < m; i++) r[i] = v * g[i] / D.eta[i] + ei * (1 - g[i]) / D.eta[i] - 1;
+      p = [v, ei, lam, a, n];
+    } else {                                    // eta = eta_inf + Delta g, Delta >= 0
+      let cc = 0, cb = 0;
+      for (let i = 0; i < m; i++) { const c = g[i] / D.eta[i], b = 1 - v / D.eta[i]; cc += c * c; cb += c * b; }
+      const dd = Math.max(0, cb / cc);
+      for (let i = 0; i < m; i++) r[i] = v / D.eta[i] + dd * g[i] / D.eta[i] - 1;
+      p = [v + dd, v, lam, a, n];
+    }
+    return { r, p };
+  }
+  // search bounds of the profiles: a and n as in the fit, lambda three decades beyond the data
+  const defaultBounds = R => ({ aB: R.aBounds, nB: R.nBounds, win: [1e-3, 1e3] });
+  // twice as wide in a, up to 0.999 in n, one decade wider in lambda (as cyfit.core.widened_bounds)
+  const widenBounds = B => ({ aB: [B.aB[0] / 2, B.aB[1] * 2], nB: [B.nB[0], 0.999], win: [B.win[0] / 10, B.win[1] * 10] });
+  function profileBounds(R, which, B = defaultBounds(R)) {
+    const lw = lamWindow(R.D, B.win[0], B.win[1]), la = [Math.log(B.aB[0]), Math.log(B.aB[1])];
+    const nb = [B.nB[0], Math.min(B.nB[1], 0.999)];
+    if (which === "a") return [[lw[0], nb[0]], [lw[1], nb[1]]];
+    if (which === "n") return [[lw[0], la[0]], [lw[1], la[1]]];
+    if (which === "lam") return [[la[0], nb[0]], [la[1], nb[1]]];
+    return [[lw[0], la[0], nb[0]], [lw[1], la[1], nb[1]]];
+  }
+  function thFromFit(R, which) {
+    if (which === "a") return [Math.log(R.lam), R.n];
+    if (which === "n") return [Math.log(R.lam), Math.log(R.a)];
+    if (which === "lam") return [Math.log(R.a), R.n];
+    return [Math.log(R.lam), Math.log(R.a), R.n];
+  }
+  function profileValue(R, which, v, th0, B) {
+    const [lb, ub] = profileBounds(R, which, B);
+    const res = lm(th => fixedResid(R.D, which, v, th).r, th0, lb, ub, 200);
+    return { S: res.S, th: res.th, p: fixedResid(R.D, which, v, res.th).p };
+  }
+  // best start from a coarse grid over the free non-linear parameters (guards against local branches)
+  function gridStart(R, which, v, B = defaultBounds(R)) {
+    const D = R.D, lw = lamWindow(D, B.win[0], B.win[1]), N = 21, NL = 61;
+    const ag = Array.from({ length: N }, (_, i) => B.aB[0] * Math.pow(B.aB[1] / B.aB[0], i / (N - 1)));
+    const ng = Array.from({ length: N }, (_, j) => B.nB[0] + (Math.min(B.nB[1], 0.999) - B.nB[0]) * j / (N - 1));
+    const L = Array.from({ length: NL }, (_, l) => lw[0] + (lw[1] - lw[0]) * l / (NL - 1));
+    let best = Infinity, th = null;
+    if (which === "lam") {
+      for (const a of ag) for (const n of ng) { const S = solve(D, Math.log(v), a, n, false).S; if (S < best) { best = S; th = [Math.log(a), n]; } }
+    } else if (which === "a") {
+      for (const n of ng) for (const l of L) { const S = solve(D, l, v, n, false).S; if (S < best) { best = S; th = [l, n]; } }
+    } else if (which === "n") {
+      for (const a of ag) for (const l of L) { const S = solve(D, l, a, v, false).S; if (S < best) { best = S; th = [l, Math.log(a)]; } }
+    }
+    return th;
+  }
+  function profileValueGlobal(R, which, v, thCont, B) {
+    const r1 = profileValue(R, which, v, thCont, B), thg = gridStart(R, which, v, B);
+    if (!thg) return r1;
+    const r2 = profileValue(R, which, v, thg, B);
+    return r1.S <= r2.S ? r1 : r2;
+  }
+  // Continuation outward from the optimum until the profiled S_w crosses the p = 1 bound, within
+  // search bounds B.  Returns lo/hi (null where the profile stays below the bound up to a search
+  // limit) and the parameter sets visited inside the bound (used for the flow-rate band).
+  function profileCore(R, which, level, B) {
+    const thr = threshold(R.Smin, R.D.m, 1, level), logscale = which !== "n";
+    let v0 = { eta0: R.eta0, etainf: R.etainf, lam: R.lam, a: R.a, n: R.n }[which];
+    if (which === "etainf" && v0 <= 0) v0 = 1e-12 * R.D.eta[0];
+    const lw = lamWindow(R.D, B.win[0], B.win[1]), inside = [], res = {};
+    for (const sgn of [-1, 1]) {
+      let th = thFromFit(R, which), u = logscale ? Math.log(v0) : v0, prevu = u, h = logscale ? 0.01 : 0.001;
+      let found = null;
+      for (let k = 0; k < 400; k++) {
+        const un = u + sgn * h, v = logscale ? Math.exp(un) : un;
+        if (which === "a" && !(v >= B.aB[0] && v <= B.aB[1])) break;
+        if (which === "n" && !(v >= B.nB[0] && v <= B.nB[1])) break;
+        if (which === "lam" && !(Math.log(v) >= lw[0] && Math.log(v) <= lw[1])) break;
+        if ((which === "eta0" || which === "etainf") && Math.abs(un - Math.log(v0)) > Math.log(1e6)) break;
+        const pv = profileValueGlobal(R, which, v, th, B);
+        if (pv.S > thr) {
+          // bisection on the crossing, with the same (continuation + grid start) evaluation
+          let ua = prevu, ub = un, tha = th;
+          for (let b = 0; b < 20; b++) {
+            const um = 0.5 * (ua + ub), q = profileValueGlobal(R, which, logscale ? Math.exp(um) : um, tha, B);
+            if (q.S > thr) ub = um; else { ua = um; tha = q.th; }
+          }
+          const uc = 0.5 * (ua + ub); found = logscale ? Math.exp(uc) : uc;
+          break;
+        }
+        inside.push(pv.p);
+        prevu = un; u = un; th = pv.th;
+        h = Math.min(h * 1.25, logscale ? 0.2 : 0.02);
+      }
+      res[sgn] = found;
+    }
+    return { lo: res[-1], hi: res[1], inside, thr };
+  }
+  // Profile interval within the search bounds; an end is marked "limited" if it moves by more than
+  // 0.1 % (0.001 in n) or becomes open when the bounds are widened (as cyfit.core.bound_dependence).
+  function profileInterval(R, which, level = 0.95) {
+    const B = defaultBounds(R), main = profileCore(R, which, level, B);
+    let loLimited = false, hiLimited = false;
+    if (main.lo !== null || main.hi !== null) {
+      const wide = profileCore(R, which, level, widenBounds(B));
+      const moved = (e, w) => e !== null && (w === null || Math.abs(w - e) > 1e-3 * (which === "n" ? 1 : Math.abs(e)));
+      loLimited = moved(main.lo, wide.lo); hiLimited = moved(main.hi, wide.hi);
+    }
+    return { lo: main.lo, hi: main.hi, loLimited, hiLimited, inside: main.inside, thr: main.thr };
+  }
+
+  // Linearised (Wald) 95 % intervals from the 5-parameter Jacobian of the relative residuals
+  function waldIntervals(R, level = 0.95) {
+    const D = R.D, p = R.params.slice(), m = D.m;
+    // on the bound n = 0 a symmetric linearised interval has no meaning: not computed
+    if (!(p[4] >= 1e-9)) return { eta0: [NaN, NaN], etainf: [NaN, NaN], lam: [NaN, NaN], a: [NaN, NaN], n: [NaN, NaN] };
+    const res = q => Float64Array.from(D.gd, (g, i) => cyEta(g, q) / D.eta[i] - 1);
+    const J = [];
+    for (let k = 0; k < 5; k++) {
+      const h = 1e-6 * Math.max(Math.abs(p[k]), k === 1 ? 1e-6 * D.eta[D.m - 1] : 1e-12);
+      const qp = p.slice(), qm = p.slice(); qp[k] += h; qm[k] -= h;
+      const rp = res(qp), rm = res(qm); J.push(Float64Array.from(rp, (v, i) => (v - rm[i]) / (2 * h)));
+    }
+    const A = Array.from({ length: 5 }, (_, a) => Array.from({ length: 5 }, (_, b) => { let s = 0; for (let i = 0; i < m; i++) s += J[a][i] * J[b][i]; return s; }));
+    const S = sumsq(res(p)), s2 = S / (m - 5), tq = tQuantile(0.5 + level / 2, m - 5);
+    const out = {};
+    const names = ["eta0", "etainf", "lam", "a", "n"];
+    for (let k = 0; k < 5; k++) {
+      const e = new Array(5).fill(0); e[k] = 1;
+      const col = solve3(A, e);
+      const v = col ? col[k] * s2 : NaN;
+      out[names[k]] = v > 0 && isFinite(v) ? [p[k] - tq * Math.sqrt(v), p[k] + tq * Math.sqrt(v)] : [NaN, NaN];
+    }
+    return out;
+  }
+
+  function diagnostics(R) {
+    const D = R.D, r = Float64Array.from(D.gd, (g, i) => cyEta(g, R.params) / D.eta[i] - 1);
+    const sgn = Array.from(r).map(Math.sign).filter(v => v !== 0);
+    const npos = sgn.filter(v => v > 0).length, nneg = sgn.length - npos, N = sgn.length;
+    let runs = N ? 1 : 0; for (let i = 1; i < N; i++) if (sgn[i] !== sgn[i - 1]) runs++;
+    let mu = NaN, pval = NaN;
+    if (npos && nneg) {
+      mu = 2 * npos * nneg / N + 1;
+      const v = 2 * npos * nneg * (2 * npos * nneg - N) / (N * N * (N - 1));
+      if (v > 0) pval = 2 * normSf(Math.abs(runs - mu) / Math.sqrt(v));
+    }
+    const mean = r.reduce((s, v) => s + v, 0) / r.length;
+    let num = 0, den = 0; for (let i = 0; i < r.length; i++) { const c = r[i] - mean; den += c * c; if (i) num += c * (r[i - 1] - mean); }
+    let dw = 0; for (let i = 1; i < r.length; i++) dw += (r[i] - r[i - 1]) ** 2;
+    const S = sumsq(r);
+    return { residuals: r, rms: Math.sqrt(S / r.length), maxAbs: Math.max(...Array.from(r, Math.abs)), runs, runsExpected: mu,
+             runsP: pval, lag1: den > 0 ? num / den : NaN, dw: S > 0 ? dw / S : NaN };
+  }
+
+  // Apparent wall shear rate 4Q/(pi R^3) of tube flow at wall stresses tw, for parameter sets P
+  function apparentShearRate(P, tw, gdLo, gdHi, ng = 900) {
+    const lg0 = Math.log(gdLo), lg1 = Math.log(gdHi), out = [];
+    for (const p of P) {
+      const tau = new Float64Array(ng), I = new Float64Array(ng);
+      let prevT = 0, prevF = 0;
+      for (let k = 0; k < ng; k++) {
+        const gd = Math.exp(lg0 + (lg1 - lg0) * k / (ng - 1)), e = cyEta(gd, p), t = e * gd, f = t * t * gd;
+        tau[k] = t;
+        I[k] = k === 0 ? Math.pow(t, 4) / (4 * e) : I[k - 1] + 0.5 * (f + prevF) * (t - prevT);
+        prevT = t; prevF = f;
+      }
+      out.push(tw.map(t => {
+        if (t <= tau[0]) return t / cyEta(Math.exp(lg0), p);
+        if (t >= tau[ng - 1]) return NaN;
+        let lo = 0, hi = ng - 1;
+        while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (tau[mid] < t) lo = mid; else hi = mid; }
+        const w = (Math.log(t) - Math.log(tau[lo])) / (Math.log(tau[hi]) - Math.log(tau[lo]));
+        const Ii = Math.exp(Math.log(I[lo]) + w * (Math.log(I[hi]) - Math.log(I[lo])));
+        return 4 * Ii / (t * t * t);
+      }));
+    }
+    return out;
+  }
+
+  // Flow-rate band: parameter sets with S_w below the p = 1 bound on a dense (lambda, a, n) grid
+  // spanning the profile intervals (viscosities eliminated at every node), as in the paper.
+  function profileSet(R, iv, nz = 25) {
+    const D = R.D, thr = threshold(R.Smin, D.m, 1), LW = lamWindow(D);
+    const span = (lo, hi, blo, bhi, log) => {
+      const f = log ? Math.log : (x => x);
+      let a = lo == null ? f(blo) : f(lo), b = hi == null ? f(bhi) : f(hi); const w = b - a;
+      return [Math.max(f(blo), a - 0.15 * w), Math.min(f(bhi), b + 0.15 * w)];
+    };
+    const [l0, l1] = span(iv.lam.lo, iv.lam.hi, Math.exp(LW[0]), Math.exp(LW[1]), true);
+    const [a0, a1] = span(iv.a.lo, iv.a.hi, R.aBounds[0], R.aBounds[1], true);
+    const [n0, n1] = span(iv.n.lo, iv.n.hi, R.nBounds[0], R.nBounds[1], false);
+    const sets = [];
+    for (let i = 0; i < nz; i++) for (let j = 0; j < nz; j++) for (let k = 0; k < nz; k++) {
+      const lnl = l0 + (l1 - l0) * i / (nz - 1), a = Math.exp(a0 + (a1 - a0) * j / (nz - 1)), n = n0 + (n1 - n0) * k / (nz - 1);
+      const s = solve(D, lnl, a, n, false);
+      if (s.S <= thr) sets.push([s.etainf + s.delta, s.etainf, Math.exp(lnl), a, n]);
+    }
+    return sets;
+  }
+  function flowBand(R, sets, nSample = 600, seed = 7) {
+    let s = seed >>> 0; const rand = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    const pick = sets.length <= nSample ? sets : Array.from({ length: nSample }, () => sets[Math.floor(rand() * sets.length)]);
+    const gmin = R.D.gd[0], gmax = R.D.gd[R.D.m - 1];
+    const gw = Array.from({ length: 61 }, (_, k) => gmin / 100 * Math.pow(gmax * 100 / gmin, k / 60));
+    const tw = gw.map(g => cyEta(g, R.params) * g);
+    // a wall stress above the stresses reached on the shear-rate grid gives NaN: widen the grid
+    // until every set covers every wall stress, and report any set that still does not
+    let all, gdHi = gmax * 1e3;
+    for (let t = 0; t < 4; t++) {
+      all = apparentShearRate([R.params, ...pick], tw, gmin * 1e-8, gdHi);
+      if (all.every(q => q.every(isFinite))) break;
+      gdHi *= 1e3;
+    }
+    const ok = all.filter(q => q.every(isFinite));
+    const ratio = tw.map((_, k) => { let mn = Infinity, mx = -Infinity; for (const q of ok) { mn = Math.min(mn, q[k]); mx = Math.max(mx, q[k]); } return mx / mn; });
+    return { gw, tw, best: all[0], ratio, nSets: ok.length - 1, nExcluded: all.length - ok.length, nCandidates: sets.length };
+  }
+
+  // ------------------------------------------- goodness of fit and simpler models
+  // Information criteria from the Gaussian likelihood of the relative residuals, variance profiled out.
+  function infoCriteria(S, m, p) {
+    if (!(S > 0)) return { aic: -Infinity, aicc: -Infinity, bic: -Infinity };
+    const ll = m * Math.log(S / m), aic = ll + 2 * p;
+    return { aic, aicc: m - p - 1 > 0 ? aic + 2 * p * (p + 1) / (m - p - 1) : Infinity, bic: ll + p * Math.log(m) };
+  }
+  // Statistics of predicted viscosities `pred` at the data points, for a model with p parameters.
+  function goodness(D, pred, p) {
+    const m = D.m;
+    let S = 0, Slog = 0, mae = 0, mx = 0, ybar = 0;
+    for (let i = 0; i < m; i++) ybar += Math.log10(D.eta[i]) / m;
+    let ss = 0;
+    for (let i = 0; i < m; i++) {
+      const r = pred[i] / D.eta[i] - 1, rl = Math.log10(pred[i] / D.eta[i]), dy = Math.log10(D.eta[i]) - ybar;
+      S += r * r; Slog += rl * rl; mae += Math.abs(r) / m; mx = Math.max(mx, Math.abs(r)); ss += dy * dy;
+    }
+    const r2 = ss > 0 ? 1 - Slog / ss : NaN;
+    return { m, p, S, rms: Math.sqrt(S / m), s: m > p ? Math.sqrt(S / (m - p)) : NaN, mae, maxAbs: mx, Slog, r2,
+             adj: m > p && ss > 0 ? 1 - (1 - r2) * (m - 1) / (m - p) : NaN, ...infoCriteria(S, m, p) };
+  }
+  // bounded minimum of a function of one variable: grid, then golden-section search
+  function oneDim(f, lo, hi, ng = 181) {
+    let k = 0, best = Infinity;
+    for (let i = 0; i < ng; i++) { const v = f(lo + (hi - lo) * i / (ng - 1)); if (v < best) { best = v; k = i; } }
+    let a = lo + (hi - lo) * Math.max(k - 1, 0) / (ng - 1), b = lo + (hi - lo) * Math.min(k + 1, ng - 1) / (ng - 1);
+    const g = (Math.sqrt(5) - 1) / 2;
+    let c = b - g * (b - a), d = a + g * (b - a), fc = f(c), fd = f(d);
+    for (let it = 0; it < 80; it++) {
+      if (fc < fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = f(c); } else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = f(d); }
+    }
+    return 0.5 * (a + b);
+  }
+  // Newtonian, power-law, Sisko, Cross and Carreau fits on S_w, each tested against the full fit.
+  function nestedModels(R) {
+    const D = R.D, m = D.m, nB = R.nBounds, out = [];
+    const add = (name, p, pars, pred) => { const g = goodness(D, pred, p); out.push({ name, p, pars, S: g.S, rms: g.rms, r2: g.r2, aicc: g.aicc, bic: g.bic }); };
+    // Newtonian
+    let su = 0, suu = 0; for (let i = 0; i < m; i++) { su += 1 / D.eta[i]; suu += 1 / (D.eta[i] * D.eta[i]); }
+    add("Newtonian", 1, { "η₀": su / suu }, Array.from(D.gd, () => su / suu));
+    // power law eta = K gd^(n-1)
+    const pl = n => { let sv = 0, svv = 0; for (let i = 0; i < m; i++) { const v = Math.pow(D.gd[i], n - 1) / D.eta[i]; sv += v; svv += v * v; } const K = sv / svv; let S = 0; for (let i = 0; i < m; i++) S += (K * Math.pow(D.gd[i], n - 1) / D.eta[i] - 1) ** 2; return { K, S }; };
+    const npl = oneDim(n => pl(n).S, nB[0], 1), Kpl = pl(npl).K;
+    add("Power law", 2, { K: Kpl, n: npl }, Array.from(D.gd, g => Kpl * Math.pow(g, npl - 1)));
+    // Sisko eta = eta_inf + K gd^(n-1), both coefficients non-negative (the limit lambda -> infinity)
+    const sis = n => {
+      let a11 = 0, a12 = 0, a22 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < m; i++) { const u = 1 / D.eta[i], v = Math.pow(D.gd[i], n - 1) / D.eta[i]; a11 += u * u; a12 += u * v; a22 += v * v; b1 += u; b2 += v; }
+      const det = a11 * a22 - a12 * a12; let ei = (b1 * a22 - b2 * a12) / det, K = (a11 * b2 - a12 * b1) / det;
+      const res = (e, k) => { let S = 0; for (let i = 0; i < m; i++) S += ((e + k * Math.pow(D.gd[i], n - 1)) / D.eta[i] - 1) ** 2; return S; };
+      if (!(ei >= 0) || !(K >= 0)) { const c1 = [0, Math.max(0, b2 / a22)], c2 = [Math.max(0, b1 / a11), 0]; [ei, K] = res(...c1) <= res(...c2) ? c1 : c2; }
+      return { ei, K, S: res(ei, K) };
+    };
+    const nsi = oneDim(n => sis(n).S, nB[0], 1), si = sis(nsi);
+    add("Sisko (λ → ∞)", 3, { "η∞": si.ei, K: si.K, n: nsi }, Array.from(D.gd, g => si.ei + si.K * Math.pow(g, nsi - 1)));
+    // four-parameter members a = aOf(n): grid over n and lambda, then refinement of (ln lambda, n)
+    const fixedA = (name, aOf) => {
+      const hi = Math.min(nB[1], 0.999), nn = 46, L = R.L;
+      let best = Infinity, th = null;
+      for (let j = 0; j < nn; j++) {
+        const n = nB[0] + (hi - nB[0]) * j / (nn - 1), a = aOf(n);
+        for (let l = 0; l < L.length; l++) { const S = solve(D, L[l], a, n, false).S; if (S < best) { best = S; th = [L[l], n]; } }
+      }
+      const res = lm(t => residuals(D, [t[0], Math.log(aOf(t[1])), t[1]]).r, th, [R.LW[0], nB[0]], [R.LW[1], hi]);
+      const [lnl, n] = res.th, a = aOf(n), sv = solve(D, lnl, a, n, false), pr = [sv.etainf + sv.delta, sv.etainf, Math.exp(lnl), a, n];
+      add(name, 4, { "η₀": pr[0], "η∞": pr[1], "λ": pr[2], n }, Array.from(D.gd, g => cyEta(g, pr)));
+    };
+    fixedA("Cross (a = 1 − n)", n => 1 - n);
+    fixedA("Carreau (a = 2)", () => 2);
+    add("Carreau–Yasuda", 5, { "η₀": R.eta0, "η∞": R.etainf, "λ": R.lam, a: R.a, n: R.n }, Array.from(D.gd, g => cyEta(g, R.params)));
+    const full = out[out.length - 1];
+    for (const mdl of out.slice(0, -1)) {       // extra-sum-of-squares F-test against the full model
+      const d1 = 5 - mdl.p, d2 = m - 5;
+      if (d2 > 0 && full.S > 0) { const F = Math.max(0, (mdl.S - full.S) / d1) / (full.S / d2); mdl.test = { F, d1, d2, p: fSurvival(F, d1, d2) }; }
+      else mdl.test = { F: NaN, d1, d2, p: NaN };
+    }
+    return out;
+  }
+
+  return { goodness, nestedModels, infoCriteria,
+           cyEta, makeData, lamWindow, solve, residuals, refine, fit, threshold, profileInterval, waldIntervals, diagnostics,
+           apparentShearRate, profileSet, flowBand, fQuantile, tQuantile, normSf };
+})();
+/* CORE-END */
+
+
+(() => {
+"use strict";
+
+/* --------------------------------------------------------------- parsing --- */
+function isNum(s) { return s !== "" && s !== undefined && isFinite(Number(String(s).replace(",", "."))); }
+function parseTable(text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+  if (!lines.length) throw new Error("The file is empty.");
+  let rows = null;
+  for (const delim of [";", "\t", ",", null]) {
+    const cand = lines.map(l => (delim ? l.split(delim) : l.split(/\s+/)).map(c => c.trim()));
+    const body = cand.length > 1 ? cand.slice(1) : cand;
+    const ncol = Math.min(...body.map(r => r.length));
+    let numeric = 0;
+    for (let j = 0; j < ncol; j++) if (body.every(r => isNum(r[j]))) numeric++;
+    if (numeric >= 2) { rows = cand; break; }
+  }
+  if (!rows) throw new Error("Could not find two numeric columns. Expected shear rate and viscosity, one pair per line.");
+  const hasHeader = !rows[0].every(c => c === "" || isNum(c));
+  const header = hasHeader ? rows[0] : rows[0].map((_, j) => `column ${j + 1}`);
+  const body = hasHeader ? rows.slice(1) : rows;
+  const ncol = Math.min(...body.map(r => r.length));
+  const numericCols = [];
+  for (let j = 0; j < ncol; j++) if (body.every(r => isNum(r[j]))) numericCols.push(j);
+  const col = (j) => body.map(r => Number(r[j].replace(",", ".")));
+  return { header, numericCols, col, rows: body.length };
+}
+
+/* ------------------------------------------------------------ synthetic --- */
+function mulberry32(seed) { return () => { let t = (seed += 0x6D2B79F5); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function gaussianPair(rand) { const u = 1 - rand(), v = rand(); const r = Math.sqrt(-2 * Math.log(u)); return [r * Math.cos(2 * Math.PI * v), r * Math.sin(2 * Math.PI * v)]; }
+function synthetic({ eta0, etainf, lam, a, n, gmin, decades, ppd, noise, seed }) {
+  const rand = mulberry32(seed | 0), m = Math.round(ppd * decades) + 1, gd = [], eta = [];
+  let cache = null;
+  for (let i = 0; i < m; i++) {
+    const g = gmin * Math.pow(10, decades * i / (m - 1));
+    let z; if (cache === null) { const q = gaussianPair(rand); z = q[0]; cache = q[1]; } else { z = cache; cache = null; }
+    gd.push(g); eta.push(CY.cyEta(g, [eta0, etainf, lam, a, n]) * (1 + noise * z));
+  }
+  return { gd, eta };
+}
+
+/* -------------------------------------------------------------------- UI --- */
+const $ = id => document.getElementById(id);
+const SUPD = { "-": "\u207b", "0": "\u2070", "1": "\u00b9", "2": "\u00b2", "3": "\u00b3", "4": "\u2074", "5": "\u2075", "6": "\u2076", "7": "\u2077", "8": "\u2078", "9": "\u2079" };
+const sci = (v, d) => { let e = Math.floor(Math.log10(Math.abs(v))), m = Number((v / Math.pow(10, e)).toPrecision(d)); if (Math.abs(m) >= 10) { m /= 10; e += 1; } return m + " \u00d7 10" + String(e).replace(/./g, c => SUPD[c]); };
+// large melt viscosities (and very small values) in scientific notation, e.g. 4.059 \u00d7 10\u2078
+const fmt = (v, d = 4) => (v === null || v === undefined ? "open" : isFinite(v) ? (v !== 0 && (Math.abs(v) >= 1e5 || Math.abs(v) < 1e-3) ? sci(v, d) : Number(v.toPrecision(d)).toString()) : "–");
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+let current = null;       // { gd, eta, source, R, diag, iv, wald, band }
+let job = 0;              // cancels stale interval computations
+
+document.querySelectorAll(".seg button[data-src]").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".seg button[data-src]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+  for (const s of ["synthetic", "upload", "paste"]) $("src-" + s).hidden = btn.dataset.src !== s;
+}));
+
+$("btn-generate").addEventListener("click", () => {
+  const p = { eta0: +$("s-eta0").value, etainf: +$("s-etainf").value, lam: +$("s-lam").value, a: +$("s-a").value, n: +$("s-n").value,
+              gmin: +$("s-gmin").value, decades: +$("s-dec").value, ppd: Math.round(+$("s-ppd").value), noise: +$("s-noise").value / 100, seed: +$("s-seed").value };
+  if (!(p.gmin > 0) || !(p.decades > 0) || !(p.ppd >= 1) || !(p.eta0 > p.etainf) || !(p.etainf >= 0) || !(p.lam > 0) || !(p.a > 0) || !(p.n < 1)) {
+    setMsg("fit-msg", "Need η₀ > η∞ ≥ 0, λ > 0, a > 0, n < 1 and a positive shear-rate range.", true); return;
+  }
+  const { gd, eta } = synthetic(p);
+  runFit(gd, eta, `synthetic: η₀=${p.eta0}, η∞=${p.etainf}, λ=${p.lam}, a=${p.a}, n=${p.n}, ${(p.noise * 100).toFixed(1)} % noise`);
+});
+
+let parsed = null;
+const drop = $("drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadFile(f); });
+$("file").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f) loadFile(f); });
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      parsed = parseTable(String(reader.result)); parsed.name = file.name;
+      const fill = (sel, def) => { sel.innerHTML = ""; parsed.numericCols.forEach(j => { const o = document.createElement("option"); o.value = j; o.textContent = parsed.header[j]; sel.appendChild(o); }); sel.value = String(def); };
+      fill($("col-x"), parsed.numericCols[0]); fill($("col-y"), parsed.numericCols[1]);
+      $("col-pick").hidden = parsed.numericCols.length <= 2;
+      $("btn-fit-upload").disabled = false;
+      setMsg("upload-msg", `${file.name}: ${parsed.rows} rows, columns “${parsed.header[parsed.numericCols[0]]}” and “${parsed.header[parsed.numericCols[1]]}”.`, false);
+      $("btn-fit-upload").click();
+    } catch (err) { parsed = null; $("btn-fit-upload").disabled = true; setMsg("upload-msg", err.message, true); }
+  };
+  reader.readAsText(file);
+}
+$("btn-fit-upload").addEventListener("click", () => {
+  if (!parsed) return;
+  const jx = +$("col-x").value, jy = +$("col-y").value;
+  if (jx === jy) { setMsg("upload-msg", "Choose two different columns.", true); return; }
+  runFit(parsed.col(jx), parsed.col(jy), parsed.name);
+});
+$("btn-fit-paste").addEventListener("click", () => {
+  const text = $("paste").value.trim() || $("paste").placeholder;
+  try { const t = parseTable(text); runFit(t.col(t.numericCols[0]), t.col(t.numericCols[1]), "pasted data"); setMsg("paste-msg", `${t.rows} rows read.`, false); }
+  catch (err) { setMsg("paste-msg", err.message, true); }
+});
+const EXAMPLES = {
+  melt: { text: "shear_rate_1_s, viscosity_Pa_s\n5.06e-05, 3.547e+08\n8.342e-05, 3.328e+08\n0.0001375, 2.914e+08\n0.0002267, 2.408e+08\n0.0003737, 1.93e+08\n0.0006161, 1.415e+08\n0.001016, 1.038e+08\n0.001674, 7.402e+07\n0.00276, 4.711e+07\n0.00455, 3.113e+07\n0.007501, 2.119e+07\n0.01237, 1.385e+07\n0.02039, 8.995e+06\n0.03361, 5.702e+06\n0.0554, 3.836e+06\n0.09133, 2.569e+06\n0.1506, 1.586e+06\n0.2482, 1.075e+06\n0.4092, 6.822e+05\n0.6746, 4.656e+05\n1.112, 3.104e+05\n1.833, 2.254e+05\n3.022, 1.547e+05\n4.982, 1.187e+05\n8.213, 9.002e+04\n13.54, 7.088e+04\n22.32, 5.486e+04\n36.8, 5.073e+04\n60.66, 4.643e+04\n100, 4.334e+04", note: "Example: a synthetic melt master curve, 30 points over six decades (the paper\u2019s polystyrene fit with 3 % noise). All five parameters are determined. Paste your own data over it, or pick another example." },
+  solution: { text: "shear_rate_1_s, viscosity_Pa_s\n0.01, 124.9\n0.0158, 113.8\n0.0251, 120.9\n0.0398, 118.4\n0.0631, 118.2\n0.1, 117.7\n0.158, 111.1\n0.251, 109.8\n0.398, 98.17\n0.631, 89.69\n1, 66.15\n1.58, 48.7\n2.51, 35.4\n3.98, 25.22\n6.31, 17.92\n10, 13.02\n15.8, 9.533\n25.1, 6.799\n39.8, 5.078\n63.1, 3.659\n100, 2.748\n158, 2.155\n251, 1.644\n398, 1.284\n631, 1.061\n1000, 0.9093\n1580, 0.8132\n2510, 0.6965\n3980, 0.6386\n6310, 0.6124\n1e+04, 0.5609", note: "Example: a synthetic polymer-solution flow curve, 31 points from 0.01 to 10\u2074 s\u207b\u00b9 (\u03b7\u2080 = 120 Pa s, \u03b7\u221e = 0.5 Pa s, \u03bb = 2 s, a = 2, n = 0.25, 2 % noise). All five parameters are determined." },
+  blood: { text: "shear_rate_1_s, viscosity_mPa_s\n0.1, 64.5\n0.2, 44.7\n0.5, 26.4\n1, 17.1\n2, 13\n5, 8.39\n10, 6.26\n20, 5.17\n50, 4.18\n100, 3.69\n200, 3.54\n500, 3.24", note: "Example: a synthetic blood-like curve, 12 points starting near the onset of thinning (the paper\u2019s blood fit with 2 % noise). It determines the high-shear viscosity but not \u03bb or a: watch the open intervals and the valley in the map. The Carreau\u2013Yasuda model is used for blood in flow simulations, but it is not a generally accepted description of blood rheology." }
+};
+document.querySelectorAll("[data-ex]").forEach(b => b.addEventListener("click", () => {
+  const ex = EXAMPLES[b.dataset.ex];
+  $("paste").value = ""; $("paste").placeholder = ex.text; $("ex-note").textContent = ex.note;
+  document.querySelectorAll("[data-ex]").forEach(o => o.setAttribute("aria-pressed", o === b ? "true" : "false"));
+}));
+function setMsg(id, text, isError) { const el = $(id); el.textContent = text; el.className = "msg " + (isError ? "error" : "ok"); }
+
+function settings() {
+  const aB = [+$("amin").value, +$("amax").value], nB = [+$("nmin").value, Math.min(+$("nmax").value, 0.999)];
+  if (!(aB[0] > 0 && aB[1] > aB[0]) || !(nB[0] >= 0 && nB[1] > nB[0])) throw new Error("Need 0 < a lower bound < a upper bound and 0 ≤ n lower bound < n upper bound < 1.");
+  return { aBounds: aB, nBounds: nB, grid: $("grid").value.split(",").map(Number) };
+}
+
+function runFit(gdRaw, etaRaw, source) {
+  const pairs = gdRaw.map((v, i) => [v, etaRaw[i]]).filter(p => isFinite(p[0]) && isFinite(p[1]));
+  const bad = pairs.filter(p => !(p[0] > 0 && p[1] > 0)).length;
+  const data = pairs.filter(p => p[0] > 0 && p[1] > 0).sort((a, b) => a[0] - b[0]);
+  const gd = data.map(p => p[0]), eta = data.map(p => p[1]);
+  if (gd.length < 6) { setMsg("fit-msg", "At least six points with positive shear rate and viscosity are needed (five parameters and one degree of freedom).", true); return; }
+  let opt; try { opt = settings(); } catch (e) { setMsg("fit-msg", e.message, true); return; }
+  setMsg("fit-msg", "Fitting…", false);
+  const myJob = ++job;
+  setTimeout(() => {
+    const R = CY.fit(gd, eta, opt);
+    current = { gd, eta, source, R, diag: CY.diagnostics(R), iv: null, wald: CY.waldIntervals(R), band: null, gof: null, models: null };
+    setMsg("fit-msg", (bad ? `${bad} point(s) with non-positive values were dropped. ` : "") + `Fitted in ${(R.time_ms / 1000).toFixed(2)} s; computing profile intervals…`, false);
+    showResult(); drawCharts();
+    intervalsAsync(myJob);
+  }, 20);
+}
+
+// profile intervals one parameter at a time, so the page stays responsive
+function intervalsAsync(myJob) {
+  const R = current.R, keys = ["n", "a", "lam", "etainf", "eta0"], iv = {}, t0 = performance.now();
+  const step = (k) => {
+    if (myJob !== job) return;
+    if (k === keys.length) {
+      current.iv = iv;
+      current.band = CY.flowBand(R, CY.profileSet(R, iv));
+      setMsg("fit-msg", `Fitted in ${(R.time_ms / 1000).toFixed(2)} s; intervals and flow band in ${((performance.now() - t0) / 1000).toFixed(1)} s.`, false);
+      showResult(); drawCharts();
+      return;
+    }
+    iv[keys[k]] = CY.profileInterval(R, keys[k]);
+    $("ci-" + keys[k]).textContent = ciText(iv[keys[k]]);
+    setTimeout(() => step(k + 1), 0);
+  };
+  setTimeout(() => step(0), 0);
+}
+const end = (v, lim) => fmt(v, 3) + (lim && v !== null ? "†" : "");
+const ciText = P => `95 % profile: [${end(P.lo, P.loLimited)}, ${end(P.hi, P.hiLimited)}]`;
+
+function showResult() {
+  const { R, diag, source, iv, wald } = current;
+  const eq = $("equation"); eq.classList.remove("idle"); eq.classList.add("cy");
+  const gdS = '<span class="gd">γ</span>';
+  eq.innerHTML = `<i>η</i> = ${fmt(R.etainf, 4)} + ${fmt(R.eta0 - R.etainf, 4)} [1 + (<span class="k">${fmt(R.lam, 4)}</span> ${gdS})<sup class="n">${fmt(R.a, 3)}</sup>]<sup>(<span class="n">${fmt(R.n, 3)}</span> − 1)/<span class="n">${fmt(R.a, 3)}</span></sup><span class="unit">λ in s, ${gdS} in 1/s</span>`;
+
+  $("stats").hidden = false; $("dl").hidden = false; $("iv-block").hidden = false;
+  $("v-eta0").textContent = fmt(R.eta0, 5); $("v-etainf").textContent = fmt(R.etainf, 5); $("v-lam").textContent = fmt(R.lam, 5) + " s";
+  $("v-a").textContent = fmt(R.a, 5); $("v-n").textContent = fmt(R.n, 5);
+  for (const k of ["eta0", "etainf", "lam", "a", "n"]) $("ci-" + k).innerHTML = iv ? ciText(iv[k]) : `<span class="busy">computing interval…</span>`;
+  $("v-m").textContent = R.D.m; $("v-src").textContent = source;
+  $("v-rms").textContent = fmt(100 * diag.rms, 3) + " %"; $("v-S").textContent = `S_w = ${fmt(R.S, 5)}, max ${fmt(100 * diag.maxAbs, 3)} %`;
+  const flags = [];
+  const fb = Object.entries(R.atBound).filter(([, v]) => v).map(([k]) => ({ lam: "λ", a: "a", n: "n" })[k]);
+  if (fb.length) flags.push(`The fitted ${fb.join(", ")} sits at a search bound: treat it as not identified, not as a value.`);
+  if (R.best.noInteriorRoot) flags.push("The lowest node of the map has no interior root: the power-law (Sisko) limit fits at least as well, so treat η₀ and λ as not identified.");
+  if (iv) {
+    const open = ["eta0", "etainf", "lam", "a", "n"].filter(k => iv[k].lo === null || iv[k].hi === null).map(k => ({ eta0: "η₀", etainf: "η∞", lam: "λ", a: "a", n: "n" })[k]);
+    if (open.length) flags.push(`The data do not bound ${open.join(", ")} on at least one side (open profile interval).`);
+    const lim = ["eta0", "etainf", "lam", "a", "n"].filter(k => (iv[k].loLimited && iv[k].lo !== null) || (iv[k].hiLimited && iv[k].hi !== null)).map(k => ({ eta0: "η₀", etainf: "η∞", lam: "λ", a: "a", n: "n" })[k]);
+    if (lim.length) flags.push(`An interval end of ${lim.join(", ")} is set by the search bounds of another parameter (†), not by the data.`);
+  }
+  if (isFinite(diag.runsP) && diag.runsP < 0.01) flags.push(`The residuals are correlated along the flow curve (runs test p = ${diag.runsP.toExponential(1)}), so the intervals are likely too narrow.`);
+  $("flags").textContent = flags.join(" ");
+  const tb = $("t-iv").querySelector("tbody"); tb.innerHTML = "";
+  const names = { eta0: "η₀", etainf: "η∞", lam: "λ (s)", a: "a", n: "n" };
+  for (const k of ["eta0", "etainf", "lam", "a", "n"]) {
+    const tr = document.createElement("tr");
+    const P = iv ? `[${fmt(iv[k].lo, 4)}${iv[k].loLimited && iv[k].lo !== null ? "†" : ""}, ${fmt(iv[k].hi, 4)}${iv[k].hiLimited && iv[k].hi !== null ? "†" : ""}]` : "…";
+    const W = isFinite(wald[k][0]) ? `[${fmt(wald[k][0], 4)}, ${fmt(wald[k][1], 4)}]` : "undefined";
+    tr.innerHTML = `<td>${names[k]}</td><td>${fmt(R[k], 5)}</td><td>${P}</td><td>${W}</td>`; tb.appendChild(tr);
+  }
+  let nr = 0; R.FLAG.forEach(r => r.forEach(f => { nr += f !== 0; }));
+  const row = (l, v) => `<div><span>${l}</span><span>${v}</span></div>`;
+  const g = CY.goodness(R.D, Array.from(R.D.gd, x => CY.cyEta(x, R.params)), 5);
+  current.gof = g;
+  if (!current.models) current.models = CY.nestedModels(R);
+  $("metrics").innerHTML = [
+    row("Sum of squared relative residuals S_w", fmt(g.S, 5)), row("RMS relative error E = √(S_w/m)", fmt(100 * g.rms, 3) + " %"),
+    row("Residual std. error s = √(S_w/(m−p))", fmt(100 * g.s, 3) + " %"), row("Mean |relative residual|", fmt(100 * g.mae, 3) + " %"),
+    row("Largest |relative residual|", fmt(100 * g.maxAbs, 3) + " %"),
+    row("R² of log η", fmt(g.r2, 6)), row("Adjusted R² of log η", fmt(g.adj, 6)),
+    row("AICc", fmt(g.aicc, 5)), row("BIC", fmt(g.bic, 5)),
+    row("Runs of equal sign (expected)", `${diag.runs} (${fmt(diag.runsExpected, 3)})`), row("Runs test p-value", diag.runsP < 1e-4 ? diag.runsP.toExponential(1) : fmt(diag.runsP, 2)),
+    row("Lag-one autocorrelation", fmt(diag.lag1, 3)), row("Durbin–Watson", fmt(diag.dw, 3)),
+    row("Grid nodes without an interior root", `${nr} of ${R.grid[0] * R.grid[1]}`),
+    row("Constraint η∞ ≥ 0 active", R.etaInfActive ? "yes" : "no"),
+  ].join("");
+  $("dw-note").textContent = diag.dw < 1.2 ? `Durbin–Watson = ${fmt(diag.dw, 3)}: the residuals run in same-sign stretches, so the errors are correlated or the curve shape is systematically off; the intervals above are then too narrow.`
+    : diag.dw > 2.8 ? `Durbin–Watson = ${fmt(diag.dw, 3)}: the residuals alternate more than random noise would, which may indicate smoothed or interpolated data.`
+    : `Durbin–Watson = ${fmt(diag.dw, 3)} (2 for independent residuals): no strong sign of correlated residuals.`;
+  const models = current.models, bestAicc = Math.min(...models.map(q => q.aicc));
+  const tbm = $("t-models").querySelector("tbody"); tbm.innerHTML = "";
+  for (const mdl of models) {
+    const tr = document.createElement("tr"); if (mdl.aicc === bestAicc) tr.className = "best";
+    const pars = Object.entries(mdl.pars).map(([k, v]) => `${k} = ${fmt(v, 4)}`).join(", ");
+    const t = mdl.test;
+    const test = t ? (isFinite(t.F) ? `F(${t.d1},${t.d2}) = ${fmt(t.F, 3)}, p = ${t.p < 1e-4 ? t.p.toExponential(1) : fmt(t.p, 2)} <span class="verdict ${t.p < 0.05 ? "yes" : "no"}">${t.p < 0.05 ? "extra parameter(s) justified" : "not justified at 5 %"}</span>` : "–") : "reference";
+    tr.innerHTML = `<td>${mdl.name}</td><td>${mdl.p}</td><td style="text-align:left">${pars}</td><td>${fmt(100 * mdl.rms, 3)} %</td><td>${fmt(mdl.r2, 5)}</td><td>${fmt(mdl.aicc, 5)}</td><td>${fmt(mdl.bic, 5)}</td><td style="text-align:left">${test}</td>`;
+    tbm.appendChild(tr);
+  }
+  $("res-note").textContent = `Fitted minus measured viscosity, relative to the measured value. Runs ${diag.runs} against ${fmt(diag.runsExpected, 3)} expected for independent errors; Durbin–Watson ${fmt(diag.dw, 3)} (2 for independent errors).`;
+}
+
+/* ------------------------------------------------------- SVG charting --- */
+function niceTicks(lo, hi, target = 6) {
+  const span = hi - lo || 1, raw = span / target, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(st => span / st <= target) || mag * 10;
+  const t = []; for (let k = Math.ceil(lo / step - 1e-9); k * step <= hi + 1e-9 * span; k++) t.push(k === 0 ? 0 : +(k * step).toPrecision(10));
+  return t;
+}
+function logTicks(lo, hi) {
+  const t = [], d0 = Math.floor(Math.log10(lo)), d1 = Math.ceil(Math.log10(hi));
+  const every = Math.max(1, Math.ceil((d1 - d0) / 8)), sub = d1 - d0 <= 2 ? [1, 2, 5] : [1];
+  for (let d = d0; d <= d1; d++) { if ((d - d0) % every) continue; for (const f of sub) { const v = f * Math.pow(10, d); if (v >= lo / 1.0001 && v <= hi * 1.0001) t.push(v); } }
+  return t;
+}
+const fmtTick = v => { const a = Math.abs(v); if (a === 0) return "0"; if (a >= 1e4 || a < 1e-2) { const e = Math.round(Math.log10(a)); if (Math.abs(a / Math.pow(10, e) - 1) < 1e-6) return (v < 0 ? "−" : "") + "1e" + e; return v.toExponential(0); } return Number(v.toPrecision(4)).toString(); };
+
+// series: {type: "points"|"line"|"marker", data: [{x,y}], color, label, dash, r, open}
+// opts: xLog, yScale ("lin"|"log"|"symlog"), linthresh, bands [[x0,x1]], xLabel, yLabel
+function svgChart(el, o) {
+  const W = Math.max(320, el.clientWidth || 640), H = Math.max(180, el.clientHeight || 300);
+  const ml = 64, mr = 14, mt = 12, mb = 42, pw = W - ml - mr, ph = H - mt - mb;
+  const ys = o.yScale || "lin", c = o.linthresh || 1e-3;
+  const fy = ys === "log" ? Math.log10 : ys === "symlog" ? (v => Math.sign(v) * Math.log10(1 + Math.abs(v) / c)) : (v => v);
+  const fx = o.xLog ? Math.log10 : (v => v);
+  const all = o.series.flatMap(s => s.data).filter(p => isFinite(fx(p.x)) && isFinite(fy(p.y)));
+  let x0 = o.xMin ?? Math.min(...all.map(p => p.x)), x1 = o.xMax ?? Math.max(...all.map(p => p.x));
+  let Y0 = o.yMin !== undefined ? fy(o.yMin) : Math.min(...all.map(p => fy(p.y))), Y1 = o.yMax !== undefined ? fy(o.yMax) : Math.max(...all.map(p => fy(p.y)));
+  if (Y1 === Y0) { Y1 += 1; Y0 -= 1; }
+  const pad = 0.06 * (Y1 - Y0); if (o.yMin === undefined) Y0 -= pad; if (o.yMax === undefined) Y1 += pad;
+  const X0 = fx(x0), X1 = fx(x1);
+  const sx = v => ml + pw * (fx(v) - X0) / (X1 - X0), sy = v => mt + ph * (1 - (fy(v) - Y0) / (Y1 - Y0));
+  const ns = "http://www.w3.org/2000/svg", mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const svg = mk("svg", { viewBox: `0 0 ${W} ${H}` }); el.innerHTML = ""; el.appendChild(svg);
+  for (const [b0, b1] of (o.bands || [])) {
+    const xa = Math.max(ml, sx(b0)), xb = Math.min(ml + pw, sx(b1));
+    if (xb > xa) svg.appendChild(mk("rect", { x: xa, y: mt, width: xb - xa, height: ph, fill: css("--surface-2") }));
+  }
+  const xt = o.xLog ? logTicks(x0, x1) : niceTicks(x0, x1);
+  let yt;
+  if (ys === "log") yt = logTicks(Math.pow(10, Y0), Math.pow(10, Y1));
+  else if (ys === "symlog") {
+    const inv = Y => Math.sign(Y) * c * (Math.pow(10, Math.abs(Y)) - 1), lo = inv(Y0), hi = inv(Y1);
+    yt = [0]; const k0 = Math.ceil(Math.log10(c)), kmax = Math.floor(Math.log10(Math.max(Math.abs(lo), Math.abs(hi))));
+    const every = Math.max(1, Math.ceil((kmax - k0 + 1) / 4));
+    for (let k = kmax; k >= k0; k -= every) { const v = Math.pow(10, k); if (v <= hi) yt.push(v); if (-v >= lo) yt.push(-v); }
+  } else yt = niceTicks(Y0, Y1);
+  for (const v of xt) { const X = sx(v); svg.appendChild(mk("line", { x1: X, x2: X, y1: mt, y2: mt + ph, class: "grid" })); const t = mk("text", { x: X, y: mt + ph + 16, "text-anchor": "middle" }); t.textContent = fmtTick(v); svg.appendChild(t); }
+  for (const v of yt) { const Y = sy(v); if (Y < mt - 1 || Y > mt + ph + 1) continue; svg.appendChild(mk("line", { x1: ml, x2: ml + pw, y1: Y, y2: Y, class: "grid" })); const t = mk("text", { x: ml - 6, y: Y + 4, "text-anchor": "end" }); t.textContent = fmtTick(v); svg.appendChild(t); }
+  svg.appendChild(mk("rect", { x: ml, y: mt, width: pw, height: ph, fill: "none", class: "axis" }));
+  const xl = mk("text", { x: ml + pw / 2, y: H - 6, "text-anchor": "middle" }); xl.textContent = o.xLabel || ""; svg.appendChild(xl);
+  const yl = mk("text", { x: 14, y: mt + ph / 2, "text-anchor": "middle", transform: `rotate(-90 14 ${mt + ph / 2})` }); yl.textContent = o.yLabel || ""; svg.appendChild(yl);
+  const clip = mk("clipPath", { id: "clip-" + el.id }); clip.appendChild(mk("rect", { x: ml, y: mt, width: pw, height: ph })); svg.appendChild(clip);
+  const g = mk("g", { "clip-path": `url(#clip-${el.id})` }); svg.appendChild(g);
+  let lx = o.legend === "right" ? ml + pw - 170 : ml + 8, ly = mt + 16;
+  for (const s of o.series) {
+    const d = s.data.filter(p => isFinite(fx(p.x)) && isFinite(fy(p.y)));
+    if (s.type === "line") g.appendChild(mk("path", { d: d.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`).join(" "), fill: "none", stroke: s.color, "stroke-width": s.width || 2, "stroke-dasharray": s.dash || "none" }));
+    else for (const p of d) g.appendChild(mk("circle", { cx: sx(p.x), cy: sy(p.y), r: s.r || 3.5, fill: s.open ? "none" : s.color, stroke: s.color, "stroke-width": s.open ? 1.4 : 0 }));
+    if (s.label) {
+      svg.appendChild(s.type === "line" ? mk("line", { x1: lx, x2: lx + 20, y1: ly - 4, y2: ly - 4, stroke: s.color, "stroke-width": 2, "stroke-dasharray": s.dash || "none" })
+                                        : mk("circle", { cx: lx + 10, cy: ly - 4, r: 4, fill: s.open ? "none" : s.color, stroke: s.color, "stroke-width": 1.4 }));
+      const t = mk("text", { x: lx + 26, y: ly }); t.textContent = s.label; svg.appendChild(t); ly += 17;
+    }
+  }
+}
+
+const VIRIDIS = [[68, 1, 84], [71, 44, 122], [59, 81, 139], [44, 113, 142], [33, 144, 141], [39, 173, 129], [92, 200, 99], [170, 220, 50], [253, 231, 37]];
+function viridis(t) {
+  t = Math.min(1, Math.max(0, t)); const x = t * (VIRIDIS.length - 1), i = Math.min(VIRIDIS.length - 2, Math.floor(x)), f = x - i;
+  const c = VIRIDIS[i].map((v, k) => Math.round(v + f * (VIRIDIS[i + 1][k] - v))); return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+// contour of Z (rows i over x, columns j over y) at level by marching squares; returns segments in data coordinates
+function contourSegments(X, Y, Z, level) {
+  const segs = [];
+  for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Y.length - 1; j++) {
+    const v = [Z[i][j], Z[i + 1][j], Z[i + 1][j + 1], Z[i][j + 1]], P = [[X[i], Y[j]], [X[i + 1], Y[j]], [X[i + 1], Y[j + 1]], [X[i], Y[j + 1]]];
+    const pts = [];
+    for (let e = 0; e < 4; e++) {
+      const a = v[e], b = v[(e + 1) % 4];
+      if ((a <= level) !== (b <= level) && isFinite(a) && isFinite(b)) {
+        const t = (level - a) / (b - a), A = P[e], B = P[(e + 1) % 4]; pts.push([A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1])]);
+      }
+    }
+    if (pts.length === 2) segs.push(pts); else if (pts.length === 4) { segs.push([pts[0], pts[1]]); segs.push([pts[2], pts[3]]); }
+  }
+  return segs;
+}
+function mapChart(el, R) {
+  const W = Math.max(320, el.clientWidth || 640), H = Math.max(260, el.clientHeight || 380);
+  const ml = 56, mr = 86, mt = 12, mb = 42, pw = W - ml - mr, ph = H - mt - mb;
+  const [na, nn] = R.grid, la = R.ag.map(Math.log), n = R.ng;
+  const ea = [la[0] - (la[1] - la[0]) / 2, ...la.slice(1).map((v, i) => (v + la[i]) / 2), la[na - 1] + (la[na - 1] - la[na - 2]) / 2];
+  const en = [n[0] - (n[1] - n[0]) / 2, ...n.slice(1).map((v, i) => (v + n[i]) / 2), n[nn - 1] + (n[nn - 1] - n[nn - 2]) / 2];
+  const sx = v => ml + pw * (v - ea[0]) / (ea[na] - ea[0]), sy = v => mt + ph * (1 - (v - en[0]) / (en[nn] - en[0]));
+  const ns = "http://www.w3.org/2000/svg", mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const svg = mk("svg", { viewBox: `0 0 ${W} ${H}` }); el.innerHTML = ""; el.appendChild(svg);
+  const defs = mk("defs", {}); const pat = mk("pattern", { id: "hatch", width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+  pat.appendChild(mk("line", { x1: 0, y1: 0, x2: 0, y2: 7, stroke: "rgba(255,255,255,0.75)", "stroke-width": 1.2 })); defs.appendChild(pat); svg.appendChild(defs);
+  const Z = R.Smap.map(row => Array.from(row, v => Math.log10(v / R.Smin)));
+  for (let i = 0; i < na; i++) for (let j = 0; j < nn; j++) {
+    const x = sx(ea[i]), y = sy(en[j + 1]), w = sx(ea[i + 1]) - x + 0.6, h = sy(en[j]) - y + 0.6;
+    svg.appendChild(mk("rect", { x, y, width: w, height: h, fill: viridis(Z[i][j] / 2) }));
+    if (R.FLAG[i][j] !== 0) svg.appendChild(mk("rect", { x, y, width: w, height: h, fill: "url(#hatch)" }));
+  }
+  const thr2 = Math.log10(CY.threshold(R.Smin, R.D.m, 2) / R.Smin);
+  for (const [p, q] of contourSegments(la, n, Z, thr2)) svg.appendChild(mk("line", { x1: sx(p[0]), y1: sy(p[1]), x2: sx(q[0]), y2: sy(q[1]), stroke: "#fff", "stroke-width": 2 }));
+  const star = mk("text", { x: sx(Math.log(R.a)), y: sy(R.n) + 7, "text-anchor": "middle", style: "font-size:22px;fill:#f39c4a;stroke:#000;stroke-width:0.7px" }); star.textContent = "★"; svg.appendChild(star);
+  svg.appendChild(mk("rect", { x: ml, y: mt, width: pw, height: ph, fill: "none", class: "axis" }));
+  for (const v of [0.3, 0.5, 1, 2, 3, 4, 0.1, 0.2, 5, 10].filter(v => Math.log(v) >= ea[0] && Math.log(v) <= ea[na])) { const t = mk("text", { x: sx(Math.log(v)), y: mt + ph + 16, "text-anchor": "middle" }); t.textContent = String(v); svg.appendChild(t); }
+  for (const v of niceTicks(R.nBounds[0], R.nBounds[1], 6)) { const t = mk("text", { x: ml - 6, y: sy(v) + 4, "text-anchor": "end" }); t.textContent = fmtTick(v); svg.appendChild(t); }
+  const xl = mk("text", { x: ml + pw / 2, y: H - 6, "text-anchor": "middle" }); xl.textContent = "Yasuda parameter a"; svg.appendChild(xl);
+  const yl = mk("text", { x: 14, y: mt + ph / 2, "text-anchor": "middle", transform: `rotate(-90 14 ${mt + ph / 2})` }); yl.textContent = "power-law index n"; svg.appendChild(yl);
+  const cbx = ml + pw + 16, cbw = 14;
+  for (let k = 0; k < 60; k++) svg.appendChild(mk("rect", { x: cbx, y: mt + ph * (1 - (k + 1) / 60), width: cbw, height: ph / 60 + 0.5, fill: viridis((k + 0.5) / 60) }));
+  svg.appendChild(mk("rect", { x: cbx, y: mt, width: cbw, height: ph, fill: "none", class: "axis" }));
+  for (const v of [0, 0.5, 1, 1.5, 2]) { const t = mk("text", { x: cbx + cbw + 4, y: mt + ph * (1 - v / 2) + 4 }); t.textContent = v === 2 ? "≥ 2" : String(v); svg.appendChild(t); }
+}
+
+function drawCharts() {
+  if (!current) return;
+  const { gd, eta, R, diag, band } = current;
+  const teal = css("--teal"), amber = css("--amber"), dataC = css("--data"), ink = css("--ink-2");
+  const g0 = gd[0], g1 = gd[gd.length - 1], lo = g0 / 100, hi = g1 * 10, curve = [];
+  for (let k = 0; k <= 300; k++) { const g = lo * Math.pow(hi / lo, k / 300); curve.push({ x: g, y: CY.cyEta(g, R.params) }); }
+  svgChart($("c-fit"), { xLog: true, yScale: "log", xLabel: "shear rate (1/s)", yLabel: "viscosity η", bands: [[lo, g0], [g1, hi]], legend: "right",
+    series: [{ type: "points", data: gd.map((g, i) => ({ x: g, y: eta[i] })), color: dataC, open: true, label: "data" }, { type: "line", data: curve, color: teal, width: 2.4, label: "fit" }] });
+  svgChart($("c-res"), { xLog: true, xLabel: "shear rate (1/s)", yLabel: "relative residual (%)",
+    series: [{ type: "line", data: [{ x: g0, y: 0 }, { x: g1, y: 0 }], color: ink, width: 1 },
+             { type: "line", data: gd.map((g, i) => ({ x: g, y: 100 * diag.residuals[i] })), color: dataC, width: 1 },
+             { type: "points", data: gd.map((g, i) => ({ x: g, y: 100 * diag.residuals[i] })), color: dataC, r: 3 }] });
+  const L = Array.from({ length: 500 }, (_, k) => R.LW[0] + (R.LW[1] - R.LW[0]) * k / 499);
+  const F = [], Sp = [];
+  for (const l of L) { const s = CY.solve(R.D, l, R.a, R.n, true); F.push({ x: Math.exp(l), y: s.F }); Sp.push({ x: Math.exp(l), y: s.S / R.Smin }); }
+  const Fmax = Math.max(...F.map(p => Math.abs(p.y)).filter(isFinite));
+  svgChart($("c-det"), { xLog: true, yScale: "symlog", linthresh: Math.max(1e-8, 1e-4 * Fmax), xLabel: "λ (s)", yLabel: "scaled F(λ)",
+    series: [{ type: "line", data: [{ x: Math.exp(L[0]), y: 0 }, { x: Math.exp(L[L.length - 1]), y: 0 }], color: ink, width: 1 },
+             { type: "line", data: F, color: teal, width: 2.2, label: `a = ${fmt(R.a, 4)}, n = ${fmt(R.n, 4)}` },
+             { type: "marker", data: [{ x: R.lam, y: 0 }], color: amber, r: 5.5, label: `root λ = ${fmt(R.lam, 4)} s` }] });
+  svgChart($("c-sp"), { xLog: true, yScale: "log", xLabel: "λ (s)", yLabel: "S_p(λ)/S_min",
+    series: [{ type: "line", data: Sp, color: teal, width: 2, dash: "6 4" }, { type: "marker", data: [{ x: R.lam, y: R.S / R.Smin }], color: amber, r: 5.5 }] });
+  mapChart($("c-map"), R);
+  if (band) {
+    const pts = band.gw.map((g, k) => ({ x: g, y: band.ratio[k] })).filter(p => isFinite(p.y));
+    svgChart($("c-flow"), { xLog: true, yScale: "log", xLabel: "wall shear rate of the best fit (1/s)", yLabel: "Q_max / Q_min", bands: [[band.gw[0], g0]],
+      series: [{ type: "line", data: [{ x: band.gw[0], y: 1 }, { x: band.gw[band.gw.length - 1], y: 1 }], color: ink, width: 1 }, { type: "line", data: pts, color: teal, width: 2.2 }] });
+    const k2 = band.gw.reduce((b, v, k) => Math.abs(Math.log(v / (g0 / 100))) < Math.abs(Math.log(band.gw[b] / (g0 / 100))) ? k : b, 0);
+    $("flow-note").textContent = `Ratio of the largest to the smallest flow rate at the same wall shear stress over ${band.nSets} parameter sets sampled from the one-parameter 95 % profile set (shaded: below the measured shear rates)${band.nExcluded ? `; ${band.nExcluded} set(s) whose flow curve does not reach the highest wall stress were left out` : ""}. Two decades below the data the ratio is ${fmt(band.ratio[k2], 3)} for these data.`;
+  } else $("c-flow").innerHTML = `<p class="busy" style="padding:12px">computing…</p>`;
+}
+window.addEventListener("resize", () => { if (current) drawCharts(); });
+if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (current) drawCharts(); });
+
+/* ------------------------------------------------------------ downloads --- */
+async function saveFile(filename, text) {
+  try {
+    if (window.claude && typeof window.claude.use === "function") {
+      const dl = await window.claude.use("downloads");
+      if (dl) { await dl.save({ filename, data: text }); return; }
+    }
+  } catch (err) { if (err && err.code === "declined") return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("btn-dl-curve").addEventListener("click", () => {
+  if (!current) return; const { gd, R } = current, lo = gd[0] / 100, hi = gd[gd.length - 1] * 10;
+  let s = "shear_rate_1_s,viscosity_fitted\n";
+  for (let k = 0; k <= 300; k++) { const g = lo * Math.pow(hi / lo, k / 300); s += `${g.toPrecision(7)},${CY.cyEta(g, R.params).toPrecision(8)}\n`; }
+  saveFile("carreau_yasuda_fitted_curve.csv", s);
+});
+$("btn-dl-data").addEventListener("click", () => {
+  if (!current) return; const { gd, eta, R, diag } = current;
+  let s = "shear_rate_1_s,viscosity,viscosity_fitted,relative_residual\n";
+  gd.forEach((g, i) => { s += `${g},${eta[i]},${CY.cyEta(g, R.params).toPrecision(8)},${diag.residuals[i].toPrecision(6)}\n`; });
+  saveFile("carreau_yasuda_data.csv", s);
+});
+$("btn-dl-map").addEventListener("click", () => {
+  if (!current) return; const R = current.R;
+  let s = "a,n,S_p,lambda_s,eta0,eta_inf,no_interior_root\n";
+  for (let i = 0; i < R.grid[0]; i++) for (let j = 0; j < R.grid[1]; j++)
+    s += `${R.ag[i].toPrecision(6)},${R.ng[j].toPrecision(6)},${R.Smap[i][j].toPrecision(8)},${Math.exp(R.LAM[i][j]).toPrecision(6)},${R.E0m[i][j].toPrecision(6)},${R.EIm[i][j].toPrecision(6)},${R.FLAG[i][j] !== 0 ? 1 : 0}\n`;
+  saveFile("carreau_yasuda_map.csv", s);
+});
+$("btn-dl-json").addEventListener("click", () => {
+  if (!current) return; const { R, diag, iv, wald, source, band } = current;
+  saveFile("carreau_yasuda_fit.json", JSON.stringify({
+    software: "carreau_yasuda_fit.html 1.0.0, https://github.com/ktwyw/carreau-yasuda-determinant-fit",
+    method: "consistency-determinant fit without starting values of the Carreau-Yasuda model (relative least squares)", source,
+    eta0: R.eta0, eta_inf: R.etainf, lambda_s: R.lam, a: R.a, n: R.n, S_w: R.S, points: R.D.m,
+    a_bounds: R.aBounds, n_bounds: R.nBounds, grid: R.grid, at_bound: R.atBound, eta_inf_constraint_active: R.etaInfActive,
+    best_node_has_no_interior_root: R.best.noInteriorRoot,
+    profile_intervals_95: iv ? Object.fromEntries(Object.entries(iv).map(([k, v]) => [k, [v.lo, v.hi]])) : null,
+    linearised_intervals_95: wald,
+    diagnostics: { rms: diag.rms, max_abs: diag.maxAbs, runs: diag.runs, runs_expected: diag.runsExpected, runs_p_value: diag.runsP, lag1_autocorrelation: diag.lag1, durbin_watson: diag.dw, residuals: Array.from(diag.residuals) },
+    goodness_of_fit: current.gof ? { S_w: current.gof.S, rms_relative: current.gof.rms, residual_std_error: current.gof.s, mean_abs_relative: current.gof.mae,
+      max_abs_relative: current.gof.maxAbs, S_log: current.gof.Slog, r_squared_log: current.gof.r2, adjusted_r_squared_log: current.gof.adj,
+      aic: current.gof.aic, aicc: current.gof.aicc, bic: current.gof.bic } : null,
+    simpler_models: current.models ? current.models.map(q => ({ name: q.name, p: q.p, parameters: q.pars, S_w: q.S, rms_relative: q.rms,
+      r_squared_log: q.r2, aicc: q.aicc, bic: q.bic, ...(q.test ? { F: q.test.F, df1: q.test.d1, df2: q.test.d2, p_value: q.test.p } : {}) })) : null,
+    flow_band: band ? { wall_shear_rate_best_fit: band.gw, wall_shear_stress: band.tw, ratio_Qmax_Qmin: band.ratio, parameter_sets: band.nSets } : null,
+  }, null, 2));
+});
+
+/* ---------------------------------------------------------------- start --- */
+$("btn-generate").click();
+})();
+</script>
+</body>
+</html>

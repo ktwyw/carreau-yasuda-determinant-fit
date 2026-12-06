@@ -1,0 +1,57 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, together with the paper (submitted to the Journal of Rheology) and Mullineux (2008)."
+type: software
+title: "cyfit: least-squares fitting of the Carreau-Yasuda model without starting values by a consistency determinant"
+abstract: >-
+  Python package and single-file browser app that fit the five-parameter
+  Carreau-Yasuda viscosity model to a measured flow curve without starting
+  values. The two viscosities are eliminated exactly, the time constant is the
+  root of a 3x3 consistency determinant, and the two exponents are scanned on a
+  bounded grid, which also gives the identifiability map and profile-likelihood
+  intervals. The repository reproduces every result and figure of the
+  accompanying paper.
+authors:
+  - family-names: Wang
+    given-names: Yanwei
+    orcid: "https://orcid.org/0000-0002-8488-9833"
+    affiliation: "Department of Chemical and Materials Engineering, School of Engineering, Nazarbayev University"
+    email: yanwei.wang@nu.edu.kz
+repository-code: "https://github.com/ktwyw/carreau-yasuda-determinant-fit"
+url: "https://ktwyw.github.io/carreau-yasuda-determinant-fit/web/carreau_yasuda_fit.html"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-06"
+keywords:
+  - rheology
+  - Carreau-Yasuda model
+  - non-Newtonian fluids
+  - nonlinear least squares
+  - variable projection
+  - parameter identifiability
+  - profile likelihood
+  - blood viscosity
+  - polymer melts
+references:
+  - type: article
+    title: "Non-linear least squares fitting of coefficients in the Herschel-Bulkley model"
+    authors:
+      - family-names: Mullineux
+        given-names: G.
+    journal: "Applied Mathematical Modelling"
+    volume: 32
+    start: 2538
+    end: 2551
+    year: 2008
+    doi: "10.1016/j.apm.2007.09.010"
+preferred-citation:
+  type: article
+  title: "Fitting the Carreau-Yasuda model without starting values and identifying the measurements that are missing"
+  authors:
+    - family-names: Wang
+      given-names: Yanwei
+      orcid: "https://orcid.org/0000-0002-8488-9833"
+      affiliation: "Department of Chemical and Materials Engineering, School of Engineering, Nazarbayev University"
+  journal: "Journal of Rheology"
+  status: submitted
+  year: 2026
+  notes: "Submitted December 2026; volume, pages and DOI to be added on publication."

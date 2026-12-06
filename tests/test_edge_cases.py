@@ -1,0 +1,140 @@
+"""Numerical edge cases and input checks (see the audit notes in the README)."""
+import numpy as np
+import pytest
+
+import cyfit
+from cyfit import Data, determinant, fit_cy, g_fun, psi_fun, synthetic_data
+
+
+def test_shape_function_does_not_overflow_for_large_arguments() -> None:
+    x, a, n = 1e80, 4.0, 0.3
+    with np.errstate(over="raise", invalid="raise"):     # underflow inside logaddexp is harmless
+        g, psi = g_fun(x, a, n), psi_fun(x, a, n)
+    assert np.isclose(g, x ** (n - 1.0), rtol=1e-12)          # power-law asymptote
+    assert np.isclose(psi, (n - 1.0) * g, rtol=1e-12)
+    assert g_fun(0.0, a, n) == 1.0 and psi_fun(0.0, a, n) == 0.0
+
+
+def test_shape_function_agrees_with_the_direct_formula() -> None:
+    x = np.geomspace(1e-6, 1e6, 200)
+    for a, n in ((0.3, 0.0), (2.0, 0.3), (4.0, 0.9)):
+        u = x ** a
+        assert np.allclose(g_fun(x, a, n), (1 + u) ** ((n - 1) / a), rtol=1e-13)
+        assert np.allclose(psi_fun(x, a, n), (n - 1) * u * (1 + u) ** ((n - 1) / a - 1), rtol=1e-12)
+
+
+def test_newtonian_data_give_a_non_negative_residual() -> None:
+    gd = np.geomspace(0.1, 100, 20)
+    R = fit_cy(gd, np.full(gd.size, 10.0), log_polish=False)
+    assert R["S_min"] >= 0 and np.all(R["Smap"] >= 0)
+    assert cyfit.thresholds(R["S_min"], 20, 1) >= 0
+
+
+def test_determinant_vanishes_on_the_newtonian_edge() -> None:
+    # slightly shear-thickening data: at most nodes the optimum is the Newtonian edge Delta = 0
+    gd = np.geomspace(0.1, 100, 20)
+    eta = 10.0 * gd ** 0.02
+    D = Data(gd, eta)
+    L = np.linspace(*D.lam_window(), 201)
+    x = np.exp(L)[:, None] * D.gd
+    newt = cyfit.core._linsolve(D, g_fun(x, 2.0, 0.3) / D.eta)[-1]
+    assert newt.any()
+    F = determinant(D, L, 2.0, 0.3)[0]
+    assert np.all(F[newt] == 0.0)
+
+
+def test_log_polish_stays_admissible() -> None:
+    gd = np.geomspace(0.1, 100, 20)
+    eta = 10.0 * gd ** 0.02 * (1 + 0.01 * np.random.default_rng(0).standard_normal(20))
+    fl = fit_cy(gd, eta)["fit_log"]
+    assert fl["etainf"] >= 0 and fl["eta0"] >= fl["etainf"]
+
+
+def test_flow_rate_refuses_wall_stresses_outside_the_grid() -> None:
+    # n = 0 and eta_inf = 0: the stress saturates at eta0 / lam, so larger wall stresses are not reached
+    P = np.array([[1.0, 0.0, 1.0, 2.0, 0.0]])
+    with pytest.raises(ValueError, match="outside the range"):
+        cyfit.apparent_shear_rate(P, np.array([0.5, 2.0]))
+    with pytest.raises(ValueError, match="outside the range"):
+        cyfit.wall_shear_rate(P, np.array([2.0]))
+    assert np.all(np.isfinite(cyfit.apparent_shear_rate(P, np.array([0.1, 0.5]))))
+
+
+def test_power_law_limit_of_the_flow_rate() -> None:
+    # eta = K gd^(n-1) far above 1/lam (eta_inf = 0): 4Q/(pi R^3) = 4n/(3n+1) gd_w
+    K, n = 1.0, 0.4
+    P = np.array([[1e8, 0.0, 1e8 ** (1 / (1 - n)), 2.0, n]])      # K = eta0 lam^(n-1) = 1
+    gw = np.geomspace(1e2, 1e5, 5)
+    tau = K * gw ** n
+    q = cyfit.apparent_shear_rate(P, tau)[0]
+    assert np.allclose(q, 4 * n / (3 * n + 1) * gw, rtol=1e-3)
+
+
+@pytest.mark.parametrize("gd, eta, msg", [
+    ([1, 2, 3, 4, 5, 6], [1, 2, 3], "differ in length"),
+    ([1, 2, 3, 4, 5, np.nan], [6, 5, 4, 3, 2, 1], "finite"),
+    ([0, 2, 3, 4, 5, 6], [6, 5, 4, 3, 2, 1], "positive"),
+    ([1, 2, 3, 4, 5], [5, 4, 3, 2, 1], "at least 6 points"),
+])
+def test_invalid_data_are_rejected(gd, eta, msg) -> None:
+    with pytest.raises(ValueError, match=msg):
+        Data(gd, eta)
+
+
+def test_confidence_bounds_need_more_points_than_parameters() -> None:
+    with pytest.raises(ValueError):
+        cyfit.thresholds(1.0, 5, 1)
+
+
+def test_ends_of_well_determined_intervals_do_not_depend_on_the_bounds() -> None:
+    gd, eta = synthetic_data(eta0=1.0, etainf=1e-3, lam=1.0, a=2.0, n=0.3, noise=0.01, seed=11)
+    fit = cyfit.fit_carreau_yasuda(gd, eta, log_polish=False)
+    iv = fit.profile_intervals(which=("lam", "n"))
+    dep = fit.bound_dependence(iv)
+    assert dep == {"lam": (False, False), "n": (False, False)}
+
+
+def test_profile_end_lies_on_the_bound() -> None:
+    gd, eta = synthetic_data(eta0=1.0, etainf=1e-3, lam=1.0, a=2.0, n=0.3, noise=0.02, seed=3)
+    R = fit_cy(gd, eta, log_polish=False)
+    D, fw = R["D"], dict(R["fit_w"])
+    thr = cyfit.thresholds(R["S_min"], D.m, 1)
+    lo, hi, *_ = cyfit.profile_interval(D, "n", fw, thr)
+    for v in (lo, hi):
+        S = cyfit.profile_value_global(D, "n", v, cyfit._th_from_fit("n", fw))[0]
+        assert abs(S / thr - 1) < 1e-4
+
+
+def test_flow_rate_widens_the_grid_instead_of_clamping() -> None:
+    # power law far below the default shear-rate grid: 4Q/(pi R^3) = 4n/(3n+1) gd_w
+    n = 0.4
+    P = np.array([[1e30, 0.0, 1e30 ** (1 / (1 - n)), 2.0, n]])     # K = eta0 lam^(n-1) = 1
+    gw = np.array([1e-20, 1e-16])
+    q = cyfit.apparent_shear_rate(P, gw ** n)[0]
+    assert np.allclose(q, 4 * n / (3 * n + 1) * gw, rtol=1e-3)
+    assert np.allclose(cyfit.wall_shear_rate(P, gw ** n)[0], gw, rtol=1e-3)
+
+
+def test_map_minima_finds_separate_basins() -> None:
+    S = np.array([[3.0, 2.0, 3.0, 4.0], [3.0, 2.5, 3.0, 1.0], [5.0, 4.0, 3.0, 2.0]])
+    ok = np.ones_like(S, bool)
+    assert cyfit.map_minima(S, ok) == [(1, 3), (0, 1)]
+    ok[1, 3] = False                       # without that node its neighbours compete
+    assert cyfit.map_minima(S, ok)[0] == (0, 1)
+
+
+def test_refinement_from_several_basins_is_never_worse() -> None:
+    # blood-like data that start at the transition: two basins of nearly equal depth
+    rng = np.random.default_rng([84, 10, 50, 11])
+    gd = np.logspace(0, 3, 25)
+    eta = cyfit.cy_eta(gd, 1.0, 3.03 / 89.8, 1.0, 2.15, 0.339) * (1 + 0.05 * rng.standard_normal(25))
+    one = fit_cy(gd, eta, na=25, nn=19, nlam=121, log_polish=False, n_refine=1)["fit_w"]["S"]
+    five = fit_cy(gd, eta, na=25, nn=19, nlam=121, log_polish=False, n_refine=5)["fit_w"]["S"]
+    assert five < one * 0.99
+
+
+def test_linearised_intervals_are_undefined_on_the_bound_n_zero() -> None:
+    gd, eta = synthetic_data(eta0=1.0, etainf=0.0, lam=1.0, a=2.0, n=0.0, decades=3, noise=0.0)
+    fit = cyfit.fit_carreau_yasuda(gd, eta, log_polish=False)
+    assert fit.n < 1e-9
+    assert all(np.isnan(v[0]) for v in fit.wald_intervals().values())

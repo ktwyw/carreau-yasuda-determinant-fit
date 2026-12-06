@@ -1,0 +1,96 @@
+{
+ "baseline": {
+  "ps285k": {
+   "ones": "local",
+   "hand": "success",
+   "rand": {
+    "success": 0.79,
+    "local": 0.08,
+    "inadmissible": 0.13,
+    "failed": 0.0
+   }
+  },
+  "skalak": {
+   "ones": "success",
+   "hand": "success",
+   "rand": {
+    "success": 0.76,
+    "local": 0.195,
+    "inadmissible": 0.045,
+    "failed": 0.0
+   }
+  },
+  "synthetic": {
+   "n": 240,
+   "ones": {
+    "success": 0.0,
+    "local": 0.0,
+    "inadmissible": 1.0,
+    "failed": 0.0
+   },
+   "hand": {
+    "success": 0.7166666666666667,
+    "local": 0.0,
+    "inadmissible": 0.2833333333333333,
+    "failed": 0.0
+   },
+   "rand": {
+    "success": 0.6568749999999999,
+    "local": 0.021458333333333336,
+    "inadmissible": 0.3216666666666666,
+    "failed": 0.0
+   }
+  },
+  "overflow_safe": {
+   "ps285k": {
+    "ones": "success",
+    "hand": "success",
+    "rand": {
+     "success": 0.785,
+     "local": 0.105,
+     "inadmissible": 0.11,
+     "failed": 0.0
+    }
+   },
+   "skalak": {
+    "ones": "success",
+    "hand": "success",
+    "rand": {
+     "success": 0.7,
+     "local": 0.245,
+     "inadmissible": 0.055,
+     "failed": 0.0
+    }
+   },
+   "synthetic": {
+    "n": 240,
+    "ones": {
+     "success": 0.0,
+     "local": 0.0,
+     "inadmissible": 1.0,
+     "failed": 0.0
+    },
+    "hand": {
+     "success": 0.7166666666666667,
+     "local": 0.0,
+     "inadmissible": 0.2833333333333333,
+     "failed": 0.0
+    },
+    "rand": {
+     "success": 0.6627083333333333,
+     "local": 0.012291666666666668,
+     "inadmissible": 0.325,
+     "failed": 0.0
+    }
+   }
+  },
+  "versions": {
+   "python": "3.13.18",
+   "numpy": "2.2.6",
+   "scipy": "1.18.1"
+  }
+ },
+ "wall_time_s": {
+  "baseline": 212.65368461608887
+ }
+}

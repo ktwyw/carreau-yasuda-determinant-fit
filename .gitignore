@@ -1,0 +1,29 @@
+# manuscript, submission files and cover letter are not shared in this repository
+manuscript/
+submission/
+cover_letter*
+jor/
+template/
+*.rtx
+highlights.txt
+*.tex
+*.bib
+*.bbl
+*.cls
+*.bst
+*.aux
+*.log
+*.blg
+*.out
+*.spl
+*.fls
+*.fdb_latexmk
+# third-party input data: obtain from the original sources (see data/README.md)
+data/ps285k.txt
+data/skalak1981_blood.txt
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+# local scratch (transfer files, backups); not part of the repository
+_to_delete/
+.pytest_cache/
