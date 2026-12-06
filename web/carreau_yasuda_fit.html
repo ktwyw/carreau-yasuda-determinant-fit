@@ -233,8 +233,8 @@ footer.method code { background: var(--surface-2); padding: 1px 5px; border-radi
   padding: 4px 10px; border-left: 1px solid var(--ink-2); border-right: 1px solid var(--ink-2);
   font-size: 0.86rem; margin: 6px 0; vertical-align: middle;
 }
-.gd { position: relative; display: inline-block; font-style: italic; }
-.gd::after { content: ""; position: absolute; left: 52%; top: -0.04em; width: 0.17em; height: 0.17em; border-radius: 50%; background: currentColor; transform: translateX(-50%); }
+.gd { position: relative; display: inline-block; font-style: italic; line-height: 1; }
+.gd::after { content: ""; position: absolute; left: 57%; top: 0.02em; width: 0.15em; height: 0.15em; border-radius: 50%; background: currentColor; transform: translateX(-50%); }
 math { font-size: 1em; }
 .equation math .k { color: var(--teal); }
 .equation math .n { color: var(--amber); }
@@ -256,7 +256,7 @@ math { font-size: 1em; }
 <body>
 <header class="top">
   <h1>Carreau–Yasuda fit without starting values</h1>
-  <p>Fits the five-parameter viscosity model <em>η = η<sub>∞</sub> + (η<sub>0</sub> − η<sub>∞</sub>)[1 + (λ<span class="gd">γ</span>)<sup>a</sup>]<sup>(n−1)/a</sup></em> to a measured flow curve, such as the viscosity master curve of a polymer melt or the flow curve of a polymer solution, by the consistency-determinant method: the two viscosities are eliminated exactly, the time constant λ is the root of a 3 × 3 determinant, and the exponents a and n are scanned on a bounded grid. No starting values are needed, and the same computation gives the identifiability map and profile-likelihood intervals.
+  <p>Fits the five-parameter viscosity model <em style="white-space: nowrap">η = η<sub>∞</sub> + (η<sub>0</sub> − η<sub>∞</sub>)[1 + (λ<span class="gd">γ</span>)<sup>a</sup>]<sup>(n−1)/a</sup></em> to a measured flow curve, such as the viscosity master curve of a polymer melt or the flow curve of a polymer solution, by the consistency-determinant method: the two viscosities are eliminated exactly, the time constant λ is the root of a 3 × 3 determinant, and the exponents a and n are scanned on a bounded grid. No starting values are needed, and the same computation gives the identifiability map and profile-likelihood intervals.
   All computation runs in your browser; uploaded files stay on your machine.</p>
 </header>
 
