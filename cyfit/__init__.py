@@ -18,4 +18,4 @@ from .api import CYFit, Diagnostics, fit_carreau_yasuda, residual_diagnostics
 from .data import read_csv, synthetic_data
 from .metrics import GoodnessOfFit, ModelComparison, compare_nested_models, goodness_of_fit
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"

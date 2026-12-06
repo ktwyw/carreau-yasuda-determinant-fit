@@ -49,7 +49,7 @@ def residual_diagnostics(r: np.ndarray) -> Diagnostics:
     lag1 = float(np.sum(rc[1:] * rc[:-1]) / np.sum(rc ** 2)) if np.any(rc) else float("nan")
     return Diagnostics(residuals=r, rms=float(np.sqrt(np.mean(r ** 2))), max_abs=float(np.abs(r).max()),
                        runs=runs, runs_expected=float(mu), runs_p_value=p, lag1_autocorrelation=lag1,
-                       durbin_watson=float(np.sum(np.diff(r) ** 2) / np.sum(r ** 2)))
+                       durbin_watson=float(np.sum(np.diff(r) ** 2) / np.sum(r ** 2)) if np.any(r) else float("nan"))
 
 
 @dataclass

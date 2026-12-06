@@ -50,3 +50,24 @@ console.log(JSON.stringify({{p: R.params, S: R.S, n_lo: iv.lo, n_hi: iv.hi, n_de
         assert abs(S / mf.S_w - 1) < 1e-5 and abs(aicc - mf.aicc) < 1e-3
         if p is not None:
             assert abs(p - pv[mf.name]) < 1e-6 + 1e-4 * pv[mf.name]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is not installed")
+def test_javascript_edge_cases_match_python(tmp_path: Path) -> None:
+    # eta_inf on its constraint (closed interval [0, hi]), noise-free data, and the t quantile
+    gd, eta = synthetic_data(eta0=1e4, etainf=0.0, lam=1.0, a=1.5, n=0.2, noise=0.02, seed=2)
+    g0, e0 = synthetic_data(eta0=100.0, etainf=0.1, lam=1.0, a=2.0, n=0.3, noise=0.0)
+    script = tmp_path / "edge.js"
+    script.write_text(_core() + f"""
+const R = CY.fit({json.dumps(gd.tolist())}, {json.dumps(eta.tolist())});
+const iv = CY.profileInterval(R, "etainf");
+const E = CY.fit({json.dumps(g0.tolist())}, {json.dumps(e0.tolist())}, {{grid: [11, 11, 81]}});
+console.log(JSON.stringify({{etainf: R.etainf, lo: iv.lo, hi: iv.hi, Smin: E.Smin, exact: E.exact, t: CY.tQuantile(0.995, 1)}}));
+""", encoding="utf-8")
+    out = json.loads(subprocess.run(["node", str(script)], capture_output=True, text=True, check=True).stdout)
+    fit = fit_carreau_yasuda(gd, eta, log_polish=False)
+    lo, hi = fit.profile_intervals(which=("etainf",))["etainf"]
+    assert out["etainf"] == 0 and out["lo"] == 0 and lo == 0.0
+    assert abs(out["hi"] / hi - 1) < 1e-4
+    assert out["Smin"] > 0 and out["exact"] is True
+    assert abs(out["t"] - 63.6567) < 1e-3

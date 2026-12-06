@@ -433,7 +433,7 @@ math { font-size: 1em; }
     <li>Confidence sets use the likelihood-ratio bound S<sub>p</sub> ≤ S<sub>min</sub>[1 + p/(m − 5) f<sub>0.95</sub>(p, m − 5)], with f<sub>0.95</sub> the 95% quantile of the Fisher distribution: p = 2 for the joint (a, n) region, p = 1 for the profile intervals, which are computed by continuation from the optimum.</li>
   </ol>
   <p>The Python package in the <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">GitHub repository</a> implements the same method and reproduces the paper's results; this page gives the same fit and intervals to within about 1 part in 10⁶. The flow-rate band samples parameter sets from the 95% profile set on a grid, so it is an inner estimate of the range.</p>
-  <p>Method: Y. Wang, “Fitting the Carreau–Yasuda model without starting values and identifying the measurements that are missing”, submitted to the <i>Journal of Rheology</i> (2026), which extends <a href="https://doi.org/10.1016/j.apm.2007.09.010">G. Mullineux, Appl. Math. Modelling 32 (2008) 2538–2551</a>. App and code: version 1.0.0, MIT license, <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">github.com/ktwyw/carreau-yasuda-determinant-fit</a>. Contact: Yanwei Wang, Nazarbayev University, yanwei.wang@nu.edu.kz.</p>
+  <p>Method: Y. Wang, “Fitting the Carreau–Yasuda model without starting values and identifying the measurements that are missing”, submitted to the <i>Journal of Rheology</i> (2026), which extends <a href="https://doi.org/10.1016/j.apm.2007.09.010">G. Mullineux, Appl. Math. Modelling 32 (2008) 2538–2551</a>. App and code: version 1.0.1, MIT license, <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">github.com/ktwyw/carreau-yasuda-determinant-fit</a>. Contact: Yanwei Wang, Nazarbayev University, yanwei.wang@nu.edu.kz.</p>
 </footer>
 
 <script>
@@ -498,7 +498,7 @@ const CY = (() => {
     const EI = con ? 0 : newt ? bU : ei, DD = con ? bv : newt ? 0 : dd;
     const out = { S, etainf: EI / D.nU, delta: DD / nV, con, newt };
     if (wantF) {
-      const nP = Math.sqrt(sPP), pu = sPU / nP, pv = sPV / (nP * nV), bp = sP / nP;
+      const nP = Math.sqrt(sPP) || Infinity, pu = sPU / nP, pv = sPV / (nP * nV), bp = sP / nP;   // psi = 0 everywhere: F = 0
       const Func = -bp + bv * pv + rho * rho * bp - rho * bv * pu - bU * rho * pv + bU * pu;
       out.F = newt ? 0 : con ? (-bp + bv * pv) : Func;   // F = 0 on the Newtonian edge (S independent of lambda)
       out.Func = Func;
@@ -641,13 +641,17 @@ const CY = (() => {
     const s = solve(D, lnlam, a, n, true);
     const near = (v, b) => Math.abs(v - b) <= 1e-6 * Math.max(1, Math.abs(b));
     const p = [s.etainf + s.delta, s.etainf, lam, a, n];
-    let Smin = s.S;
-    for (let i = 0; i < na; i++) for (let j = 0; j < nn; j++) Smin = Math.min(Smin, Smap[i][j]);
+    // S of the fit from the residuals themselves (the closed form loses about 1e-14 to rounding);
+    // S_min is the smallest positive value, since on noise-free data the closed form rounds to zero
+    const Sfit = sumsq(residuals(D, [lnlam, lna, n]).r);
+    let Smin = Sfit > 0 ? Sfit : Infinity;
+    for (let i = 0; i < na; i++) for (let j = 0; j < nn; j++) if (Smap[i][j] > 0) Smin = Math.min(Smin, Smap[i][j]);
+    if (!isFinite(Smin)) Smin = Number.MIN_VALUE;
     const t1 = (typeof performance !== "undefined" ? performance.now() : Date.now());
     return {
       D, ag, ng, L, LW, S3, E03, EI3, Smap, LAM, FLAG, EIm, E0m, aBounds: aB, nBounds: nB, grid: [na, nn, nlam],
       best: { i: bi, j: bj, noInteriorRoot: !anyInterior || FLAG[gi][gj] !== 0 },
-      params: p, eta0: p[0], etainf: p[1], lam, a, n, S: s.S, Smin, Fopt: s.F, etaInfActive: s.con,
+      params: p, eta0: p[0], etainf: p[1], lam, a, n, S: Sfit, Smin, exact: Sfit <= 1e-20 * D.m, Fopt: s.F, etaInfActive: s.con,
       atBound: { lam: near(lnlam, lb[0]) || near(lnlam, ub[0]), a: near(lna, lb[1]) || near(lna, ub[1]), n: near(n, lb[2]) || near(n, ub[2]) },
       time_ms: t1 - t0,
     };
@@ -658,7 +662,7 @@ const CY = (() => {
   function betacf(a, b, x) { const MAXIT = 300, EPS = 3e-14, FPMIN = 1e-300; const qab = a + b, qap = a + 1, qam = a - 1; let c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; let h = d; for (let m = 1; m <= MAXIT; m++) { const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d; h *= d * c; aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < EPS) break; } return h; }
   function betainc(a, b, x) { if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
   function tCdf(t, df) { const x = df / (df + t * t); const p = 0.5 * betainc(df / 2, 0.5, x); return t >= 0 ? 1 - p : p; }
-  function tQuantile(prob, df) { let lo = 0, hi = 50; for (let i = 0; i < 200; i++) { const mid = 0.5 * (lo + hi); if (tCdf(mid, df) < prob) lo = mid; else hi = mid; } return 0.5 * (lo + hi); }
+  function tQuantile(prob, df) { let lo = 0, hi = 1; while (tCdf(hi, df) < prob) hi *= 2; for (let i = 0; i < 200; i++) { const mid = 0.5 * (lo + hi); if (tCdf(mid, df) < prob) lo = mid; else hi = mid; } return 0.5 * (lo + hi); }
   function fSurvival(F, d1, d2) { if (!(F > 0)) return 1; return betainc(d2 / 2, d1 / 2, d2 / (d2 + d1 * F)); }
   function fQuantile(prob, d1, d2) { let lo = 0, hi = 1; while (1 - fSurvival(hi, d1, d2) < prob) hi *= 2; for (let i = 0; i < 200; i++) { const mid = 0.5 * (lo + hi); if (1 - fSurvival(mid, d1, d2) < prob) lo = mid; else hi = mid; } return 0.5 * (lo + hi); }
   function erfc(x) {   // Numerical Recipes erfcc, relative error < 1.2e-7
@@ -690,13 +694,13 @@ const CY = (() => {
     } else if (which === "eta0") {            // eta = eta0 g + eta_inf (1 - g), eta_inf in [0, eta0]
       let cc = 0, cb = 0;
       for (let i = 0; i < m; i++) { const c = (1 - g[i]) / D.eta[i], b = 1 - v * g[i] / D.eta[i]; cc += c * c; cb += c * b; }
-      const ei = Math.max(0, Math.min(v, cb / cc));
+      const ei = cc > 0 ? Math.max(0, Math.min(v, cb / cc)) : 0;
       for (let i = 0; i < m; i++) r[i] = v * g[i] / D.eta[i] + ei * (1 - g[i]) / D.eta[i] - 1;
       p = [v, ei, lam, a, n];
     } else {                                    // eta = eta_inf + Delta g, Delta >= 0
       let cc = 0, cb = 0;
       for (let i = 0; i < m; i++) { const c = g[i] / D.eta[i], b = 1 - v / D.eta[i]; cc += c * c; cb += c * b; }
-      const dd = Math.max(0, cb / cc);
+      const dd = cc > 0 ? Math.max(0, cb / cc) : 0;
       for (let i = 0; i < m; i++) r[i] = v / D.eta[i] + dd * g[i] / D.eta[i] - 1;
       p = [v + dd, v, lam, a, n];
     }
@@ -753,9 +757,14 @@ const CY = (() => {
   function profileCore(R, which, level, B) {
     const thr = threshold(R.Smin, R.D.m, 1, level), logscale = which !== "n";
     let v0 = { eta0: R.eta0, etainf: R.etainf, lam: R.lam, a: R.a, n: R.n }[which];
-    if (which === "etainf" && v0 <= 0) v0 = 1e-12 * R.D.eta[0];
+    // fit on the constraint eta_inf = 0: the lower end is the constraint itself (closed), and the
+    // upper end is searched from far below the data up to the largest measured viscosity
+    const onBound = which === "etainf" && v0 <= 0;
+    let etaMin = Infinity, etaMax = 0; for (const e of R.D.eta) { etaMin = Math.min(etaMin, e); etaMax = Math.max(etaMax, e); }
+    if (onBound) v0 = 1e-8 * etaMin;
     const lw = lamWindow(R.D, B.win[0], B.win[1]), inside = [], res = {};
     for (const sgn of [-1, 1]) {
+      if (onBound && sgn < 0) { res[sgn] = 0; continue; }
       let th = thFromFit(R, which), u = logscale ? Math.log(v0) : v0, prevu = u, h = logscale ? 0.01 : 0.001;
       let found = null;
       for (let k = 0; k < 400; k++) {
@@ -763,7 +772,8 @@ const CY = (() => {
         if (which === "a" && !(v >= B.aB[0] && v <= B.aB[1])) break;
         if (which === "n" && !(v >= B.nB[0] && v <= B.nB[1])) break;
         if (which === "lam" && !(Math.log(v) >= lw[0] && Math.log(v) <= lw[1])) break;
-        if ((which === "eta0" || which === "etainf") && Math.abs(un - Math.log(v0)) > Math.log(1e6)) break;
+        if (onBound && v > 10 * etaMax) break;
+        if ((which === "eta0" || which === "etainf") && !onBound && Math.abs(un - Math.log(v0)) > Math.log(1e6)) break;
         const pv = profileValueGlobal(R, which, v, th, B);
         if (pv.S > thr) {
           // bisection on the crossing, with the same (continuation + grid start) evaluation
@@ -804,7 +814,7 @@ const CY = (() => {
     const res = q => Float64Array.from(D.gd, (g, i) => cyEta(g, q) / D.eta[i] - 1);
     const J = [];
     for (let k = 0; k < 5; k++) {
-      const h = 1e-6 * Math.max(Math.abs(p[k]), k === 1 ? 1e-6 * D.eta[D.m - 1] : 1e-12);
+      const h = 1e-6 * Math.max(Math.abs(p[k]), k === 1 ? 1e-6 * Math.min(...D.eta) : 1e-12);
       const qp = p.slice(), qm = p.slice(); qp[k] += h; qm[k] -= h;
       const rp = res(qp), rm = res(qm); J.push(Float64Array.from(rp, (v, i) => (v - rm[i]) / (2 * h)));
     }
@@ -1119,7 +1129,8 @@ function runFit(gdRaw, etaRaw, source) {
   setTimeout(() => {
     const R = CY.fit(gd, eta, opt);
     current = { gd, eta, source, R, diag: CY.diagnostics(R), iv: null, wald: CY.waldIntervals(R), band: null, gof: null, models: null };
-    setMsg("fit-msg", (bad ? `${bad} point(s) with non-positive values were dropped. ` : "") + `Fitted in ${(R.time_ms / 1000).toFixed(2)} s; computing profile intervals…`, false);
+    setMsg("fit-msg", (bad ? `${bad} point(s) with non-positive values were dropped. ` : "") + `Fitted in ${(R.time_ms / 1000).toFixed(2)} s; computing profile intervals…`
+      + (R.exact ? " The data are fitted to rounding error (noise-free data), so the map, the intervals and the flow band carry no information about uncertainty." : ""), false);
     showResult(); drawCharts();
     intervalsAsync(myJob);
   }, 20);
@@ -1133,7 +1144,8 @@ function intervalsAsync(myJob) {
     if (k === keys.length) {
       current.iv = iv;
       current.band = CY.flowBand(R, CY.profileSet(R, iv));
-      setMsg("fit-msg", `Fitted in ${(R.time_ms / 1000).toFixed(2)} s; intervals and flow band in ${((performance.now() - t0) / 1000).toFixed(1)} s.`, false);
+      setMsg("fit-msg", `Fitted in ${(R.time_ms / 1000).toFixed(2)} s; intervals and flow band in ${((performance.now() - t0) / 1000).toFixed(1)} s.`
+        + (R.exact ? " The data are fitted to rounding error (noise-free data), so the map, the intervals and the flow band carry no information about uncertainty." : ""), false);
       showResult(); drawCharts();
       return;
     }
@@ -1341,21 +1353,21 @@ function drawCharts() {
              { type: "points", data: gd.map((g, i) => ({ x: g, y: 100 * diag.residuals[i] })), color: dataC, r: 3 }] });
   const L = Array.from({ length: 500 }, (_, k) => R.LW[0] + (R.LW[1] - R.LW[0]) * k / 499);
   const F = [], Sp = [];
-  for (const l of L) { const s = CY.solve(R.D, l, R.a, R.n, true); F.push({ x: Math.exp(l), y: s.F }); Sp.push({ x: Math.exp(l), y: s.S / R.Smin }); }
+  for (const l of L) { const s = CY.solve(R.D, l, R.a, R.n, true); F.push({ x: Math.exp(l), y: s.F }); if (s.S > 0) Sp.push({ x: Math.exp(l), y: s.S / R.Smin }); }
   const Fmax = Math.max(...F.map(p => Math.abs(p.y)).filter(isFinite));
   svgChart($("c-det"), { xLog: true, yScale: "symlog", linthresh: Math.max(1e-8, 1e-4 * Fmax), xLabel: "λ (s)", yLabel: "scaled F(λ)",
     series: [{ type: "line", data: [{ x: Math.exp(L[0]), y: 0 }, { x: Math.exp(L[L.length - 1]), y: 0 }], color: ink, width: 1 },
              { type: "line", data: F, color: teal, width: 2.2, label: `a = ${fmt(R.a, 4)}, n = ${fmt(R.n, 4)}` },
              { type: "marker", data: [{ x: R.lam, y: 0 }], color: amber, r: 5.5, label: `root λ = ${fmt(R.lam, 4)} s` }] });
   svgChart($("c-sp"), { xLog: true, yScale: "log", xLabel: "λ (s)", yLabel: "S_p(λ)/S_min",
-    series: [{ type: "line", data: Sp, color: teal, width: 2, dash: "6 4" }, { type: "marker", data: [{ x: R.lam, y: R.S / R.Smin }], color: amber, r: 5.5 }] });
+    series: [{ type: "line", data: Sp, color: teal, width: 2, dash: "6 4" }, { type: "marker", data: R.S > 0 ? [{ x: R.lam, y: R.S / R.Smin }] : [], color: amber, r: 5.5 }] });
   mapChart($("c-map"), R);
   if (band) {
     const pts = band.gw.map((g, k) => ({ x: g, y: band.ratio[k] })).filter(p => isFinite(p.y));
     svgChart($("c-flow"), { xLog: true, yScale: "log", xLabel: "wall shear rate of the best fit (1/s)", yLabel: "Q_max / Q_min", bands: [[band.gw[0], g0]],
       series: [{ type: "line", data: [{ x: band.gw[0], y: 1 }, { x: band.gw[band.gw.length - 1], y: 1 }], color: ink, width: 1 }, { type: "line", data: pts, color: teal, width: 2.2 }] });
-    const k2 = band.gw.reduce((b, v, k) => Math.abs(Math.log(v / (g0 / 100))) < Math.abs(Math.log(band.gw[b] / (g0 / 100))) ? k : b, 0);
-    $("flow-note").textContent = `Ratio of the largest to the smallest flow rate at the same wall shear stress over ${band.nSets} parameter sets sampled from the one-parameter 95% profile set (shaded: below the measured shear rates)${band.nExcluded ? `; ${band.nExcluded} set(s) whose flow curve does not reach the highest wall stress were left out` : ""}. Two decades below the data the ratio is ${fmt(band.ratio[k2], 3)} for these data.`;
+    const k1 = band.gw.reduce((b, v, k) => Math.abs(Math.log(v / (g0 / 10))) < Math.abs(Math.log(band.gw[b] / (g0 / 10))) ? k : b, 0);
+    $("flow-note").textContent = `Ratio of the largest to the smallest flow rate at the same wall shear stress over ${band.nSets} parameter sets sampled from the one-parameter 95% profile set (shaded: below the measured shear rates)${band.nExcluded ? `; ${band.nExcluded} set(s) whose flow curve does not reach the highest wall stress were left out` : ""}. One decade below the lowest measured shear rate the ratio is ${fmt(band.ratio[k1], 3)} for these data.`;
   } else $("c-flow").innerHTML = `<p class="busy" style="padding:12px">computing…</p>`;
 }
 window.addEventListener("resize", () => { if (current) drawCharts(); });
@@ -1363,12 +1375,6 @@ if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEven
 
 /* ------------------------------------------------------------ downloads --- */
 async function saveFile(filename, text) {
-  try {
-    if (window.claude && typeof window.claude.use === "function") {
-      const dl = await window.claude.use("downloads");
-      if (dl) { await dl.save({ filename, data: text }); return; }
-    }
-  } catch (err) { if (err && err.code === "declined") return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
   a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -1396,7 +1402,7 @@ $("btn-dl-map").addEventListener("click", () => {
 $("btn-dl-json").addEventListener("click", () => {
   if (!current) return; const { R, diag, iv, wald, source, band } = current;
   saveFile("carreau_yasuda_fit.json", JSON.stringify({
-    software: "carreau_yasuda_fit.html 1.0.0, https://github.com/ktwyw/carreau-yasuda-determinant-fit",
+    software: "carreau_yasuda_fit.html 1.0.1, https://github.com/ktwyw/carreau-yasuda-determinant-fit",
     method: "consistency-determinant fit without starting values of the Carreau-Yasuda model (relative least squares)", source,
     eta0: R.eta0, eta_inf: R.etainf, lambda_s: R.lam, a: R.a, n: R.n, S_w: R.S, points: R.D.m,
     a_bounds: R.aBounds, n_bounds: R.nBounds, grid: R.grid, at_bound: R.atBound, eta_inf_constraint_active: R.etaInfActive,
@@ -1407,7 +1413,7 @@ $("btn-dl-json").addEventListener("click", () => {
     goodness_of_fit: current.gof ? { S_w: current.gof.S, rms_relative: current.gof.rms, residual_std_error: current.gof.s, mean_abs_relative: current.gof.mae,
       max_abs_relative: current.gof.maxAbs, S_log: current.gof.Slog, r_squared_log: current.gof.r2, adjusted_r_squared_log: current.gof.adj,
       aic: current.gof.aic, aicc: current.gof.aicc, bic: current.gof.bic } : null,
-    simpler_models: current.models ? current.models.map(q => ({ name: q.name, p: q.p, parameters: q.pars, S_w: q.S, rms_relative: q.rms,
+    simpler_models: current.models ? current.models.map(q => ({ name: q.name, k: q.p, parameters: q.pars, S_w: q.S, rms_relative: q.rms,
       r_squared_log: q.r2, aicc: q.aicc, bic: q.bic, ...(q.test ? { F: q.test.F, df1: q.test.d1, df2: q.test.d2, p_value: q.test.p } : {}) })) : null,
     flow_band: band ? { wall_shear_rate_best_fit: band.gw, wall_shear_stress: band.tw, ratio_Qmax_Qmin: band.ratio, parameter_sets: band.nSets } : null,
   }, null, 2));

@@ -120,7 +120,8 @@ def determinant(D, lnlam, a, n, branch='auto'):
     V = g_fun(x, aa, nn) / D.eta
     S, ei, dd, con, rho, bv, Vt, nV, newt = _linsolve(D, V)
     Ps = psi_fun(x, aa, nn) / D.eta
-    Pt = Ps / np.sqrt(np.sum(Ps * Ps, axis=-1))[..., None]
+    nP = np.sqrt(np.sum(Ps * Ps, axis=-1))[..., None]
+    Pt = np.divide(Ps, nP, out=np.zeros_like(Ps), where=nP > 0)   # psi = 0 everywhere (n = 1): F = 0
     pu = np.sum(Pt * D.Ut, axis=-1)
     pv = np.sum(Pt * Vt, axis=-1)
     bp = np.sum(Pt, axis=-1)
@@ -222,6 +223,26 @@ def map_minima(Smap, ok, kmax=5):
     return [tuple(int(v) for v in ij) for ij in idx[np.argsort(c[ismin], kind='stable')][:kmax]]
 
 
+def check_settings(a_bounds, n_bounds, na=2, nn=2, nlam=3, window=(1e-2, 1e2)):
+    """Reject search settings for which the method is not defined."""
+    if not (0 < a_bounds[0] < a_bounds[1]):
+        raise ValueError(f"a_bounds must satisfy 0 < lower < upper (got {tuple(a_bounds)})")
+    if not (0 <= n_bounds[0] < n_bounds[1] < 1):
+        raise ValueError(f"n_bounds must satisfy 0 <= lower < upper < 1 (got {tuple(n_bounds)})")
+    if na < 2 or nn < 2 or nlam < 3:
+        raise ValueError(f"the grid needs na >= 2, nn >= 2 and nlam >= 3 (got {na}, {nn}, {nlam})")
+    if not (0 < window[0] < window[1]):
+        raise ValueError(f"window must satisfy 0 < window[0] < window[1] (got {tuple(window)})")
+
+
+def _positive_min(S_fit, Smap):
+    """Smallest residual of the fit and the map.  On noise-free data the closed form of S_w
+    on the map rounds to zero, so only positive values are used; a positive floor remains."""
+    v = np.concatenate([[S_fit], np.ravel(Smap)])
+    v = v[np.isfinite(v) & (v > 0)]
+    return float(v.min()) if v.size else float(np.finfo(float).tiny)
+
+
 def fit_cy(gd, eta, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), na=41, nn=46, nlam=161,
            store_grid=False, polish=True, log_polish=True, window=(1e-2, 1e2), n_refine=5):
     """Fit without starting values.  Inputs: data and bounds on (a, n) only.
@@ -232,6 +253,7 @@ def fit_cy(gd, eta, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), na=41, nn=46, nlam
     basin whose best node is slightly higher than that of another basin is not missed.
     """
     t0 = time.perf_counter()
+    check_settings(a_bounds, n_bounds, na, nn, nlam, window)
     D = Data(gd, eta)
     a_grid = np.geomspace(a_bounds[0], a_bounds[1], na)
     n_grid = np.linspace(n_bounds[0], n_bounds[1], nn)
@@ -287,9 +309,9 @@ def fit_cy(gd, eta, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), na=41, nn=46, nlam
                             at_a_bound=bool(np.isclose(lna, lb[1]) or np.isclose(lna, ub[1])),
                             at_n_bound=bool(np.isclose(n, lb[2]) or np.isclose(n, ub[2])),
                             at_lam_bound=bool(np.isclose(lnlam, lb[0]) or np.isclose(lnlam, ub[0])))
-        out['S_min'] = min(S[0], Smap.min())
+        out['S_min'] = _positive_min(S[0], Smap)
     else:
-        out['S_min'] = Smap.min()
+        out['S_min'] = _positive_min(np.inf, Smap)
     if polish and log_polish:
         fw = out['fit_w']
         out['fit_log'] = log_fit(D, fw, a_bounds, n_bounds)
@@ -412,6 +434,8 @@ def apparent_shear_rate(P, tau_w, gd_lo=1e-14, gd_hi=1e9, ng=4000, _depth=0):
     """
     P = np.atleast_2d(np.asarray(P, float))
     tau_w = np.atleast_1d(np.asarray(tau_w, float))
+    if not np.all(np.isfinite(tau_w) & (tau_w > 0)):
+        raise ValueError("wall shear stresses must be positive and finite")
     out = np.empty((len(P), len(tau_w)))
     for c0 in range(0, len(P), 500):
         Q = P[c0:c0 + 500]
@@ -434,6 +458,8 @@ def wall_shear_rate(P, tau_w, gd_lo=1e-14, gd_hi=1e9, ng=4000, _depth=0):
     """Wall shear rate at wall stresses tau_w (inverse of the flow curve), with the same grid widening."""
     P = np.atleast_2d(np.asarray(P, float))
     tau_w = np.atleast_1d(np.asarray(tau_w, float))
+    if not np.all(np.isfinite(tau_w) & (tau_w > 0)):
+        raise ValueError("wall shear stresses must be positive and finite")
     gdv, eta, tau = _tau_grid(P, gd_lo, gd_hi, ng)
     bad, lo2, hi2, ng2 = _widened(tau, tau_w, gd_lo, gd_hi, ng)
     out = np.empty((len(P), len(tau_w)))
@@ -561,12 +587,14 @@ def _resid_fixed(D, which, v, th):
     if which == 'eta0':
         c = (1.0 - g) / D.eta
         b = 1.0 - v * g / D.eta
-        ei = max(0.0, min(v, np.dot(c, b) / np.dot(c, c)))
+        cc = np.dot(c, c)
+        ei = max(0.0, min(v, np.dot(c, b) / cc)) if cc > 0 else 0.0   # g = 1 everywhere: eta_inf has no effect
         return v * g / D.eta + ei * c - 1.0, (ei, v, np.exp(lnlam), a, n)
     if which == 'etainf':
         c = g / D.eta
         b = 1.0 - v / D.eta
-        dd = max(0.0, np.dot(c, b) / np.dot(c, c))
+        cc = np.dot(c, c)
+        dd = max(0.0, np.dot(c, b) / cc) if cc > 0 else 0.0
         return v / D.eta + dd * c - 1.0, (v, v + dd, np.exp(lnlam), a, n)
 
 
@@ -614,13 +642,19 @@ def profile_interval(D, which, fit, thr, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9
     """
     logscale = which != 'n'
     v0 = fit[which]
-    if which == 'etainf' and v0 <= 0:
-        v0 = 1e-12 * D.eta.min()
+    # fit on the constraint eta_inf = 0: the lower end is the constraint itself (closed), and the
+    # upper end is searched from far below the data up to the largest measured viscosity
+    on_bound = which == 'etainf' and v0 <= 0
+    if on_bound:
+        v0 = 1e-8 * D.eta.min()
     if step is None:
         step = 0.01 if logscale else 0.001
     res = {}
     path = []
     for sgn in (-1, 1):
+        if on_bound and sgn < 0:
+            res[sgn] = (0.0, False)
+            continue
         th = _th_from_fit(which, fit)
         u = np.log(v0) if logscale else v0
         prevu = u
@@ -635,7 +669,9 @@ def profile_interval(D, which, fit, thr, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9
                 opened = True; break
             if which in ('lam',) and not (np.exp(D.lam_window(*win)[0]) <= v <= np.exp(D.lam_window(*win)[1])):
                 opened = True; break
-            if which in ('eta0', 'etainf') and abs(u_new - (np.log(v0) if logscale else v0)) > np.log(1e6):
+            if on_bound and v > 10 * D.eta.max():
+                opened = True; break
+            if which in ('eta0', 'etainf') and not on_bound and abs(u_new - np.log(v0)) > np.log(1e6):
                 opened = True; break
             S, thn, pars = profile_value_global(D, which, v, th, a_bounds, n_bounds, win)
             path.append((v, S))

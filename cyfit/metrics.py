@@ -241,14 +241,14 @@ class ModelComparison:
     def as_dict(self) -> dict:
         t = {x.reduced: x for x in self.tests}
         return {"lowest_aicc": self.lowest_aicc.name, "models": [
-            dict(name=mf.name, p=mf.p, parameters=mf.parameters, S_w=mf.S_w, rms_relative=mf.rms_relative,
+            dict(name=mf.name, k=mf.p, parameters=mf.parameters, S_w=mf.S_w, rms_relative=mf.rms_relative,
                  r_squared_log=mf.r_squared_log, aicc=mf.aicc, bic=mf.bic,
                  **({"F": t[mf.name].F, "df1": t[mf.name].df1, "df2": t[mf.name].df2, "p_value": t[mf.name].p_value}
                     if mf.name in t else {})) for mf in self.models]}
 
     def table(self) -> str:
         best = self.lowest_aicc
-        lines = [f"{'model':<20}{'p':>2}{'S_w':>12}{'RMS %':>8}{'R2 log':>10}{'AICc':>10}{'BIC':>10}  parameters"]
+        lines = [f"{'model':<20}{'k':>2}{'S_w':>12}{'RMS %':>8}{'R2 log':>10}{'AICc':>10}{'BIC':>10}  parameters"]
         for mf in self.models:
             pars = ", ".join(f"{k}={v:.4g}" for k, v in mf.parameters.items())
             lines.append(f"{mf.name:<20}{mf.p:>2}{mf.S_w:>12.5g}{100 * mf.rms_relative:>8.3g}{mf.r_squared_log:>10.5f}"

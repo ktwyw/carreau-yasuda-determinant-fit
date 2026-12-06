@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from cyfit import synthetic_data
 from cyfit.cli import main
@@ -41,3 +42,29 @@ def test_read_csv_by_column_name(tmp_path: Path) -> None:
     p.write_text("T,viscosity,rate\n25,5.0,0.1\n25,4.0,1\n25,2.0,10\n")
     gd, eta, labels = read_csv(p, rate_col="rate", visc_col="viscosity")
     assert np.allclose(gd, [0.1, 1, 10]) and np.allclose(eta, [5, 4, 2])
+
+
+def test_read_csv_quoted_fields(tmp_path: Path) -> None:
+    p = tmp_path / "q.csv"
+    p.write_text('"shear_rate","viscosity"\n' + "".join(f'"{g}","{10 / g}"\n' for g in (1, 2, 4, 8, 16, 32)))
+    gd, eta, labels = read_csv(p)
+    assert labels == ("shear_rate", "viscosity") and np.allclose(gd * eta, 10)
+
+
+@pytest.mark.parametrize("text, kw, msg", [
+    ("1,10\n2,nan\n3,8\n4,7\n5,6\n6,5\n", {}, "finite"),
+    ("rate,visc\n1,10\n2,9\n3,8\n4,7\n5,6\n6,5\n", dict(rate_col="rate", visc_col="rate"), "different"),
+    ("1,10\n2,9\n3,8\n4,7\n5,6\n6,5\n", dict(rate_col="rate"), "no header"),
+    ("rate,visc\n1,10\n2,9\n3,8\n4,7\n5,6\n6,5\n", dict(visc_col="eta"), "No column"),
+])
+def test_read_csv_rejects_bad_input(tmp_path: Path, text, kw, msg) -> None:
+    p = tmp_path / "bad.csv"
+    p.write_text(text)
+    with pytest.raises(ValueError, match=msg):
+        read_csv(p, **kw)
+
+
+def test_json_output_is_standard() -> None:
+    from cyfit.cli import _finite
+    out = json.dumps(_finite({"a": float("nan"), "b": [1.0, float("inf"), np.float64(2.0)], "c": np.int64(3)}), allow_nan=False)
+    assert json.loads(out) == {"a": None, "b": [1.0, None, 2.0], "c": 3}

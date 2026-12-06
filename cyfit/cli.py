@@ -27,6 +27,21 @@ def _fmt(v, dep=False):
     return "open" if v is None else f"{v:.4g}" + ("\u2020" if dep else "")
 
 
+def _finite(x):
+    """Replace NaN and infinite values by None, so that the JSON output is standard (RFC 8259)."""
+    if isinstance(x, dict):
+        return {k: _finite(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_finite(v) for v in x]
+    if isinstance(x, (float, np.floating)):
+        return float(x) if np.isfinite(x) else None
+    if isinstance(x, np.integer):
+        return int(x)
+    if isinstance(x, np.bool_):
+        return bool(x)
+    return x
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Least-squares fit of the Carreau-Yasuda model without starting values.")
     ap.add_argument("csv", type=Path, help="CSV with shear rate and viscosity columns")
@@ -69,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
         payload["profile_ends_set_by_search_bounds"] = {k: list(v) for k, v in dep.items()}
         payload["linearized_intervals_95"] = {k: list(v) for k, v in wald.items()}
     if args.json:
-        args.json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        args.json.write_text(json.dumps(_finite(payload), indent=2, allow_nan=False), encoding="utf-8")
         print(f"  result written to {args.json}")
     if args.plot:
         import matplotlib
@@ -100,7 +115,9 @@ def main(argv: list[str] | None = None) -> int:
         ax.set_xlabel(r"$\lambda$"); ax.set_ylabel(r"scaled determinant $F(\lambda)$")
         ax = axs[1, 1]
         M = fit.identifiability_map()
-        pc = ax.pcolormesh(M["a"], M["n"], np.clip(np.log10(M["S"] / M["S_min"]), 0, 2).T, shading="auto", vmin=0, vmax=2)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            Z = np.clip(np.log10(np.maximum(M["S"], M["S_min"]) / M["S_min"]), 0, 2)
+        pc = ax.pcolormesh(M["a"], M["n"], Z.T, shading="auto", vmin=0, vmax=2)
         if M["no_interior_root"].any():
             ax.contourf(M["a"], M["n"], M["no_interior_root"].T.astype(float), levels=[0.5, 1.5], colors="none", hatches=["////"])
         ax.contour(M["a"], M["n"], (M["S"] / M["S_min"]).T, levels=[M["threshold_joint"] / M["S_min"]], colors="w")

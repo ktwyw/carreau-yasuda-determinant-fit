@@ -3,7 +3,7 @@ import numpy as np
 from cyfit import fit_carreau_yasuda, residual_diagnostics, synthetic_data
 
 
-def test_fit_object_evaluates_and_summarises() -> None:
+def test_fit_object_evaluates_and_summarizes() -> None:
     gd, eta = synthetic_data(noise=0.01, seed=1)
     fit = fit_carreau_yasuda(gd, eta)
     assert np.allclose(fit(gd), fit.params[1] + (fit.params[0] - fit.params[1])

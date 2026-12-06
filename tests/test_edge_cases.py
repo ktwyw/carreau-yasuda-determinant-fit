@@ -138,3 +138,41 @@ def test_linearized_intervals_are_undefined_on_the_bound_n_zero() -> None:
     fit = cyfit.fit_carreau_yasuda(gd, eta, log_polish=False)
     assert fit.n < 1e-9
     assert all(np.isnan(v[0]) for v in fit.wald_intervals().values())
+
+
+def test_eta_inf_interval_on_the_constraint_is_closed() -> None:
+    # data without a high-shear plateau: the fit lies on eta_inf = 0; the lower end of the
+    # eta_inf interval is the constraint and the upper end is finite (version 1.0.1)
+    gd, eta = synthetic_data(eta0=1e4, etainf=0.0, lam=1.0, a=1.5, n=0.2, noise=0.02, seed=2)
+    fit = cyfit.fit_carreau_yasuda(gd, eta, log_polish=False)
+    assert fit.etainf == 0.0
+    lo, hi = fit.profile_intervals(which=("etainf",))["etainf"]
+    assert lo == 0.0 and hi is not None and 0.02 < hi < 0.04
+    S = cyfit.profile_value_global(fit.data, "etainf", hi * 1.05, cyfit._th_from_fit("etainf", {k: getattr(fit, k) for k in ("eta0", "etainf", "lam", "a", "n")}),
+                                   fit.a_bounds, fit.n_bounds)[0]
+    assert S > fit.threshold(1)                     # just beyond the end, the residual exceeds the bound
+
+
+def test_noise_free_data_give_a_positive_minimum() -> None:
+    gd, eta = synthetic_data(eta0=100.0, etainf=0.1, lam=1.0, a=2.0, n=0.3, noise=0.0)
+    R = fit_cy(gd, eta, na=11, nn=11, nlam=81, log_polish=False)
+    assert R["S_min"] > 0 and R["fit_w"]["S"] < 1e-20
+
+
+def test_durbin_watson_of_zero_residuals_is_nan_without_warning() -> None:
+    with np.errstate(all="raise"):
+        d = cyfit.residual_diagnostics(np.zeros(10))
+    assert np.isnan(d.durbin_watson)
+
+
+@pytest.mark.parametrize("kw", [dict(a_bounds=(0.0, 4.0)), dict(a_bounds=(4.0, 0.3)), dict(n_bounds=(-0.1, 0.9)),
+                                dict(n_bounds=(0.0, 1.0)), dict(na=1), dict(nlam=2), dict(window=(1e2, 1e-2))])
+def test_invalid_search_settings_are_rejected(kw) -> None:
+    gd, eta = synthetic_data(eta0=100.0, etainf=0.1, lam=1.0, a=2.0, n=0.3, noise=0.01, seed=1)
+    with pytest.raises(ValueError):
+        fit_cy(gd, eta, **kw)
+
+
+def test_flow_rate_rejects_non_positive_wall_stress() -> None:
+    with pytest.raises(ValueError, match="positive"):
+        cyfit.apparent_shear_rate([[100.0, 0.1, 1.0, 2.0, 0.3]], [0.0, 1.0])

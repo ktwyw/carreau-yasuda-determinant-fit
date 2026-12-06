@@ -48,7 +48,7 @@ def read_csv(path: Path, rate_col: str | None = None, visc_col: str | None = Non
 
     rows = None
     for delim in (";", "\t", ",", None):  # ';' and tab first, so decimal commas survive
-        cand = [[c.strip() for c in (ln.split(delim) if delim else ln.split())] for ln in lines]
+        cand = [[c.strip().strip('"').strip("'").strip() for c in (ln.split(delim) if delim else ln.split())] for ln in lines]
         body = cand[1:] if len(cand) > 1 else cand
         ncol = min(len(r) for r in body)
         if sum(all(is_num(r[j]) for r in body) for j in range(ncol)) >= 2:
@@ -60,10 +60,17 @@ def read_csv(path: Path, rate_col: str | None = None, visc_col: str | None = Non
     body = rows[1:] if header is not None else rows
     ncol = max(len(r) for r in body)
     ir = iv = None
+    if (rate_col or visc_col) and header is None:
+        raise ValueError("Columns were named, but the file has no header row; leave out the column names.")
     if header is not None and (rate_col or visc_col):
         names = [h.strip().lower() for h in header]
+        for col in (rate_col, visc_col):
+            if col and col.strip().lower() not in names:
+                raise ValueError(f"No column named {col!r}; the header row has {', '.join(header)}.")
         ir = names.index(rate_col.strip().lower()) if rate_col else None
         iv = names.index(visc_col.strip().lower()) if visc_col else None
+        if ir is not None and ir == iv:
+            raise ValueError("The shear-rate and viscosity columns must be different.")
     numeric = [j for j in range(ncol) if all(j < len(r) and is_num(r[j]) for r in body)]
     if ir is None:
         ir = next(j for j in numeric if j != iv)
@@ -71,6 +78,8 @@ def read_csv(path: Path, rate_col: str | None = None, visc_col: str | None = Non
         iv = next(j for j in numeric if j != ir)
     gd = np.array([float(r[ir].replace(",", ".")) for r in body])
     eta = np.array([float(r[iv].replace(",", ".")) for r in body])
+    if not (np.all(np.isfinite(gd)) and np.all(np.isfinite(eta))):
+        raise ValueError("Shear rates and viscosities must be finite numbers (the file contains nan or inf).")
     if np.any(gd <= 0) or np.any(eta <= 0):
         raise ValueError("Shear rates and viscosities must be positive.")
     labels = (header[ir], header[iv]) if header is not None else (f"column {ir + 1}", f"column {iv + 1}")
