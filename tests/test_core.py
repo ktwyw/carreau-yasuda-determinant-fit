@@ -54,7 +54,7 @@ def test_root_of_F_is_the_minimum_of_the_profiled_residual() -> None:
 
 
 def test_power_law_data_have_no_interior_root() -> None:
-    # pure power law (Sisko limit): the profiled residual decreases towards lam -> infinity
+    # pure power law (Sisko limit): the profiled residual decreases toward lam -> infinity
     gd = np.geomspace(1.0, 1e3, 25)
     eta = 0.01 + 5.0 * gd ** (0.4 - 1.0)
     D = Data(gd, eta)

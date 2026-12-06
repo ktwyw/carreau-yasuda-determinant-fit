@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--visc-col", help="header name of the viscosity column")
     ap.add_argument("--a-bounds", type=float, nargs=2, default=(0.3, 4.0), metavar=("A_MIN", "A_MAX"))
     ap.add_argument("--n-bounds", type=float, nargs=2, default=(0.0, 0.9), metavar=("N_MIN", "N_MAX"))
-    ap.add_argument("--intervals", action="store_true", help="compute 95 %% profile and linearised intervals")
+    ap.add_argument("--intervals", action="store_true", help="compute 95%% profile and linearized intervals")
     ap.add_argument("--no-models", action="store_true", help="skip the comparison with simpler models")
     ap.add_argument("--plot", type=Path, help="write a PNG of the fit, residuals, F(lambda) and the map")
     ap.add_argument("--json", type=Path, help="write the result as JSON")
@@ -59,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
             wald = fit.wald_intervals()
         except np.linalg.LinAlgError:
             wald = {k: (float("nan"), float("nan")) for k in prof}
-        print("\n95 % intervals      profile                      linearised")
+        print("\n95% intervals      profile                      linearized")
         for k in ("eta0", "etainf", "lam", "a", "n"):
             lo, hi = prof[k]
             print(f"  {k:7s} [{_fmt(lo, dep[k][0]):>11s}, {_fmt(hi, dep[k][1]):>11s}]   [{wald[k][0]:10.4g}, {wald[k][1]:10.4g}]")
@@ -67,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
               "  bounds are widened, so it is set by the search bounds rather than by the data")
         payload["profile_intervals_95"] = {k: list(v) for k, v in prof.items()}
         payload["profile_ends_set_by_search_bounds"] = {k: list(v) for k, v in dep.items()}
-        payload["linearised_intervals_95"] = {k: list(v) for k, v in wald.items()}
+        payload["linearized_intervals_95"] = {k: list(v) for k, v in wald.items()}
     if args.json:
         args.json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         print(f"  result written to {args.json}")

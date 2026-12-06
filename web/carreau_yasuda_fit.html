@@ -345,7 +345,7 @@ math { font-size: 1em; }
         <div class="actions">
           <button class="btn" id="btn-fit-paste" type="button">Fit pasted data</button>
         </div>
-        <p class="note" id="ex-note">Example: a synthetic melt master curve, 30 points over six decades (the paper’s polystyrene fit with 3 % noise). All five parameters are determined. Paste your own data over it, or pick another example.</p>
+        <p class="note" id="ex-note">Example: a synthetic melt master curve, 30 points over six decades (the paper’s polystyrene fit with 3% noise). All five parameters are determined. Paste your own data over it, or pick another example.</p>
         <p class="msg" id="paste-msg"></p>
       </div>
 
@@ -400,40 +400,40 @@ math { font-size: 1em; }
         <div class="chart-wrap" id="c-sp" role="img" aria-label="Profiled residual against lambda" style="height:220px"></div>
       </div>
       <div class="chart-block">
-        <div class="chart-head"><div><h3>Identifiability map</h3><p>log₁₀(S<sub>p</sub>/S<sub>min</sub>) over the search box, profiled over λ, η₀ and η∞ at every node. Hatched: no interior root (the power-law limit fits better than any finite λ). White contour: joint 95 % region of (a, n).</p></div></div>
+        <div class="chart-head"><div><h3>Identifiability map</h3><p>log₁₀(S<sub>p</sub>/S<sub>min</sub>) over the search box, profiled over λ, η₀ and η∞ at every node. Hatched: no interior root (the power-law limit fits better than any finite λ). White contour: joint 95% region of (a, n).</p></div></div>
         <div class="chart-wrap map" id="c-map" role="img" aria-label="Identifiability map over a and n"></div>
       </div>
       <div class="chart-block">
-        <div class="chart-head"><div><h3>Uncertainty of the tube flow rate</h3><p id="flow-note">Ratio of the largest to the smallest flow rate at the same wall shear stress over the one-parameter 95 % profile set.</p></div></div>
+        <div class="chart-head"><div><h3>Uncertainty of the tube flow rate</h3><p id="flow-note">Ratio of the largest to the smallest flow rate at the same wall shear stress over the one-parameter 95% profile set.</p></div></div>
         <div class="chart-wrap" id="c-flow" role="img" aria-label="Flow-rate ratio against wall shear rate" style="height:260px"></div>
       </div>
     </div>
 
     <div class="chart-block" id="iv-block" hidden>
-      <div class="chart-head"><div><h3>95 % intervals</h3><p>Profile intervals follow the actual residual and may be open where the data do not bound a parameter; linearised (Wald) intervals assume a quadratic residual. Both assume independent errors — check the residuals.</p></div></div>
-      <div class="table-scroll"><table id="t-iv"><thead><tr><th>parameter</th><th>fit</th><th>profile interval</th><th>linearised interval</th></tr></thead><tbody></tbody></table></div>
-      <p class="note">“open”: the profile stays below the 95 % bound up to the search limit. †: the end point moves when the search bounds are widened (a twice as wide, n up to 0.999, λ one decade wider), so it is set by the search bounds rather than by the data.</p>
+      <div class="chart-head"><div><h3>95% intervals</h3><p>Profile intervals follow the actual residual and may be open where the data do not bound a parameter; linearized (Wald) intervals assume a quadratic residual. Both assume independent errors — check the residuals.</p></div></div>
+      <div class="table-scroll"><table id="t-iv"><thead><tr><th>parameter</th><th>fit</th><th>profile interval</th><th>linearized interval</th></tr></thead><tbody></tbody></table></div>
+      <p class="note">“open”: the profile stays below the 95% bound up to the search limit. †: the end point moves when the search bounds are widened (lower bound of a halved and upper bound doubled, upper bound of n raised to 0.999, λ window one decade wider at each end), so it is set by the search bounds rather than by the data.</p>
       <h4 style="margin:16px 0 0;font-size:0.9rem">Goodness of fit</h4>
       <div class="metrics-grid" id="metrics"></div>
       <p class="note" id="dw-note"></p>
       <h4 style="margin:14px 0 0;font-size:0.9rem">Simpler models fitted to the same data</h4>
       <p class="note">Special cases and limits of the Carreau–Yasuda model, fitted on the same relative residuals without starting values. The F-test asks whether the extra parameters of the full model are justified; it is approximate, because the Sisko model is a limit of the family and a fit with a parameter at a bound has fewer effective parameters. AICc and BIC: only differences between rows mean anything; the row with the lowest AICc is shaded.</p>
-      <div class="table-scroll"><table id="t-models"><thead><tr><th>model</th><th>p</th><th>parameters</th><th>RMS rel. error</th><th>R² (log η)</th><th>AICc</th><th>BIC</th><th>F-test vs Carreau–Yasuda</th></tr></thead><tbody></tbody></table></div>
+      <div class="table-scroll"><table id="t-models"><thead><tr><th>model</th><th>k</th><th>parameters</th><th>RMS rel. error</th><th>R² (log₁₀ η)</th><th>AICc</th><th>BIC</th><th>F-test vs Carreau–Yasuda</th></tr></thead><tbody></tbody></table></div>
     </div>
   </section>
 </main>
 
 <footer class="method">
   <h2>How the method works</h2>
-  <p>With relative residuals r<sub>i</sub> = η(<span class="gd">γ</span><sub>i</sub>)/η<sub>i</sub> − 1, the model is linear in η∞ and Δη = η₀ − η∞ at fixed (λ, a, n), so the two viscosities follow from a 2 × 2 least-squares solve (variable projection); when η∞ ≥ 0 is active the solution lies on an edge, which is solved exactly as well.</p>
+  <p>With relative residuals r<sub>i</sub> = η(<span class="gd">γ</span><sub>i</sub>)/η<sub>i</sub> − 1, the model is linear in η∞ and Δη = η₀ − η∞ at fixed (λ, a, n), so the two viscosities follow from a 2 × 2 least-squares solve (variable projection); when the constraint η∞ ≥ 0 or Δη ≥ 0 is active, the solution lies on an edge, which is solved exactly as well.</p>
   <ol>
     <li>The two normal equations and the stationarity condition in λ are linear and homogeneous in (η∞, Δη, 1). They have a solution only where the 3 × 3 consistency determinant F(λ) vanishes, which extends Mullineux's method for the Herschel–Bulkley model.</li>
     <li>F equals det G/(2Δη) · dS<sub>p</sub>/d ln λ, with G the Gram matrix of the two linear columns. Its sign is therefore the sign of the slope of the profiled residual: the root is bracketed and found by bisection, and a node without an interior root marks the power-law (Sisko) limit, where η₀ and λ are not determined separately.</li>
     <li>The exponents a and n are scanned on a bounded grid; a local least-squares step with the viscosities eliminated is started from each of the lowest local minima of the map (at most five), and the lowest result is kept. The profiled residual at every node is the identifiability map.</li>
-    <li>Confidence sets use the likelihood-ratio bound S<sub>p</sub> ≤ S<sub>min</sub>[1 + p/(m − 5) F<sub>0.95</sub>(p, m − 5)]: p = 2 for the joint (a, n) region, p = 1 for the profile intervals, which are computed by continuation from the optimum.</li>
+    <li>Confidence sets use the likelihood-ratio bound S<sub>p</sub> ≤ S<sub>min</sub>[1 + p/(m − 5) f<sub>0.95</sub>(p, m − 5)], with f<sub>0.95</sub> the 95% quantile of the Fisher distribution: p = 2 for the joint (a, n) region, p = 1 for the profile intervals, which are computed by continuation from the optimum.</li>
   </ol>
-  <p>The Python package in the <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">GitHub repository</a> implements the same method and reproduces the paper's results; this page gives the same fit and intervals to within about 1 part in 10⁶. The flow-rate band samples parameter sets from the 95 % profile set on a grid, so it is an inner estimate of the range.</p>
-  <p>Method: Y. Wang, “Fitting the Carreau–Yasuda model without starting values and identifying the measurements that are missing”, submitted to the <i>Journal of Rheology</i> (2026), which extends <a href="https://doi.org/10.1016/j.apm.2007.09.010">G. Mullineux, Appl. Math. Modelling 32 (2008) 2538–2551</a>. App and code: version 1.0.0, MIT licence, <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">github.com/ktwyw/carreau-yasuda-determinant-fit</a>. Contact: Yanwei Wang, Nazarbayev University, yanwei.wang@nu.edu.kz.</p>
+  <p>The Python package in the <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">GitHub repository</a> implements the same method and reproduces the paper's results; this page gives the same fit and intervals to within about 1 part in 10⁶. The flow-rate band samples parameter sets from the 95% profile set on a grid, so it is an inner estimate of the range.</p>
+  <p>Method: Y. Wang, “Fitting the Carreau–Yasuda model without starting values and identifying the measurements that are missing”, submitted to the <i>Journal of Rheology</i> (2026), which extends <a href="https://doi.org/10.1016/j.apm.2007.09.010">G. Mullineux, Appl. Math. Modelling 32 (2008) 2538–2551</a>. App and code: version 1.0.0, MIT license, <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">github.com/ktwyw/carreau-yasuda-determinant-fit</a>. Contact: Yanwei Wang, Nazarbayev University, yanwei.wang@nu.edu.kz.</p>
 </footer>
 
 <script>
@@ -784,7 +784,7 @@ const CY = (() => {
     return { lo: res[-1], hi: res[1], inside, thr };
   }
   // Profile interval within the search bounds; an end is marked "limited" if it moves by more than
-  // 0.1 % (0.001 in n) or becomes open when the bounds are widened (as cyfit.core.bound_dependence).
+  // 0.1% (0.001 in n) or becomes open when the bounds are widened (as cyfit.core.bound_dependence).
   function profileInterval(R, which, level = 0.95) {
     const B = defaultBounds(R), main = profileCore(R, which, level, B);
     let loLimited = false, hiLimited = false;
@@ -796,10 +796,10 @@ const CY = (() => {
     return { lo: main.lo, hi: main.hi, loLimited, hiLimited, inside: main.inside, thr: main.thr };
   }
 
-  // Linearised (Wald) 95 % intervals from the 5-parameter Jacobian of the relative residuals
+  // Linearized (Wald) 95% intervals from the 5-parameter Jacobian of the relative residuals
   function waldIntervals(R, level = 0.95) {
     const D = R.D, p = R.params.slice(), m = D.m;
-    // on the bound n = 0 a symmetric linearised interval has no meaning: not computed
+    // on the bound n = 0 a symmetric linearized interval has no meaning: not computed
     if (!(p[4] >= 1e-9)) return { eta0: [NaN, NaN], etainf: [NaN, NaN], lam: [NaN, NaN], a: [NaN, NaN], n: [NaN, NaN] };
     const res = q => Float64Array.from(D.gd, (g, i) => cyEta(g, q) / D.eta[i] - 1);
     const J = [];
@@ -1054,7 +1054,7 @@ $("btn-generate").addEventListener("click", () => {
     setMsg("fit-msg", "Need η₀ > η∞ ≥ 0, λ > 0, a > 0, n < 1 and a positive shear-rate range.", true); return;
   }
   const { gd, eta } = synthetic(p);
-  runFit(gd, eta, `synthetic: η₀=${p.eta0}, η∞=${p.etainf}, λ=${p.lam}, a=${p.a}, n=${p.n}, ${(p.noise * 100).toFixed(1)} % noise`);
+  runFit(gd, eta, `synthetic: η₀=${p.eta0}, η∞=${p.etainf}, λ=${p.lam}, a=${p.a}, n=${p.n}, ${(p.noise * 100).toFixed(1)}% noise`);
 });
 
 let parsed = null;
@@ -1090,9 +1090,9 @@ $("btn-fit-paste").addEventListener("click", () => {
   catch (err) { setMsg("paste-msg", err.message, true); }
 });
 const EXAMPLES = {
-  melt: { text: "shear_rate_1_s, viscosity_Pa_s\n5.06e-05, 3.547e+08\n8.342e-05, 3.328e+08\n0.0001375, 2.914e+08\n0.0002267, 2.408e+08\n0.0003737, 1.93e+08\n0.0006161, 1.415e+08\n0.001016, 1.038e+08\n0.001674, 7.402e+07\n0.00276, 4.711e+07\n0.00455, 3.113e+07\n0.007501, 2.119e+07\n0.01237, 1.385e+07\n0.02039, 8.995e+06\n0.03361, 5.702e+06\n0.0554, 3.836e+06\n0.09133, 2.569e+06\n0.1506, 1.586e+06\n0.2482, 1.075e+06\n0.4092, 6.822e+05\n0.6746, 4.656e+05\n1.112, 3.104e+05\n1.833, 2.254e+05\n3.022, 1.547e+05\n4.982, 1.187e+05\n8.213, 9.002e+04\n13.54, 7.088e+04\n22.32, 5.486e+04\n36.8, 5.073e+04\n60.66, 4.643e+04\n100, 4.334e+04", note: "Example: a synthetic melt master curve, 30 points over six decades (the paper\u2019s polystyrene fit with 3 % noise). All five parameters are determined. Paste your own data over it, or pick another example." },
-  solution: { text: "shear_rate_1_s, viscosity_Pa_s\n0.01, 124.9\n0.0158, 113.8\n0.0251, 120.9\n0.0398, 118.4\n0.0631, 118.2\n0.1, 117.7\n0.158, 111.1\n0.251, 109.8\n0.398, 98.17\n0.631, 89.69\n1, 66.15\n1.58, 48.7\n2.51, 35.4\n3.98, 25.22\n6.31, 17.92\n10, 13.02\n15.8, 9.533\n25.1, 6.799\n39.8, 5.078\n63.1, 3.659\n100, 2.748\n158, 2.155\n251, 1.644\n398, 1.284\n631, 1.061\n1000, 0.9093\n1580, 0.8132\n2510, 0.6965\n3980, 0.6386\n6310, 0.6124\n1e+04, 0.5609", note: "Example: a synthetic polymer-solution flow curve, 31 points from 0.01 to 10\u2074 s\u207b\u00b9 (\u03b7\u2080 = 120 Pa s, \u03b7\u221e = 0.5 Pa s, \u03bb = 2 s, a = 2, n = 0.25, 2 % noise). All five parameters are determined." },
-  blood: { text: "shear_rate_1_s, viscosity_mPa_s\n0.1, 64.5\n0.2, 44.7\n0.5, 26.4\n1, 17.1\n2, 13\n5, 8.39\n10, 6.26\n20, 5.17\n50, 4.18\n100, 3.69\n200, 3.54\n500, 3.24", note: "Example: a synthetic blood-like curve, 12 points starting near the onset of thinning (the paper\u2019s blood fit with 2 % noise). It determines the high-shear viscosity but not \u03bb or a: watch the open intervals and the valley in the map. The Carreau\u2013Yasuda model is used for blood in flow simulations, but it is not a generally accepted description of blood rheology." }
+  melt: { text: "shear_rate_1_s, viscosity_Pa_s\n5.06e-05, 3.547e+08\n8.342e-05, 3.328e+08\n0.0001375, 2.914e+08\n0.0002267, 2.408e+08\n0.0003737, 1.93e+08\n0.0006161, 1.415e+08\n0.001016, 1.038e+08\n0.001674, 7.402e+07\n0.00276, 4.711e+07\n0.00455, 3.113e+07\n0.007501, 2.119e+07\n0.01237, 1.385e+07\n0.02039, 8.995e+06\n0.03361, 5.702e+06\n0.0554, 3.836e+06\n0.09133, 2.569e+06\n0.1506, 1.586e+06\n0.2482, 1.075e+06\n0.4092, 6.822e+05\n0.6746, 4.656e+05\n1.112, 3.104e+05\n1.833, 2.254e+05\n3.022, 1.547e+05\n4.982, 1.187e+05\n8.213, 9.002e+04\n13.54, 7.088e+04\n22.32, 5.486e+04\n36.8, 5.073e+04\n60.66, 4.643e+04\n100, 4.334e+04", note: "Example: a synthetic melt master curve, 30 points over six decades (the paper\u2019s polystyrene fit with 3% noise). All five parameters are determined. Paste your own data over it, or pick another example." },
+  solution: { text: "shear_rate_1_s, viscosity_Pa_s\n0.01, 124.9\n0.0158, 113.8\n0.0251, 120.9\n0.0398, 118.4\n0.0631, 118.2\n0.1, 117.7\n0.158, 111.1\n0.251, 109.8\n0.398, 98.17\n0.631, 89.69\n1, 66.15\n1.58, 48.7\n2.51, 35.4\n3.98, 25.22\n6.31, 17.92\n10, 13.02\n15.8, 9.533\n25.1, 6.799\n39.8, 5.078\n63.1, 3.659\n100, 2.748\n158, 2.155\n251, 1.644\n398, 1.284\n631, 1.061\n1000, 0.9093\n1580, 0.8132\n2510, 0.6965\n3980, 0.6386\n6310, 0.6124\n1e+04, 0.5609", note: "Example: a synthetic polymer-solution flow curve, 31 points from 0.01 to 10\u2074 s\u207b\u00b9 (\u03b7\u2080 = 120 Pa s, \u03b7\u221e = 0.5 Pa s, \u03bb = 2 s, a = 2, n = 0.25, 2% noise). All five parameters are determined." },
+  blood: { text: "shear_rate_1_s, viscosity_mPa_s\n0.1, 64.5\n0.2, 44.7\n0.5, 26.4\n1, 17.1\n2, 13\n5, 8.39\n10, 6.26\n20, 5.17\n50, 4.18\n100, 3.69\n200, 3.54\n500, 3.24", note: "Example: a synthetic blood-like curve, 12 points starting near the onset of thinning (the paper\u2019s blood fit with 2% noise). It determines the high-shear viscosity but not \u03bb or a: watch the open intervals and the valley in the map. The Carreau\u2013Yasuda model is used for blood in flow simulations, but it is not a generally accepted description of blood rheology." }
 };
 document.querySelectorAll("[data-ex]").forEach(b => b.addEventListener("click", () => {
   const ex = EXAMPLES[b.dataset.ex];
@@ -1144,7 +1144,7 @@ function intervalsAsync(myJob) {
   setTimeout(() => step(0), 0);
 }
 const end = (v, lim) => fmt(v, 3) + (lim && v !== null ? "†" : "");
-const ciText = P => `95 % profile: [${end(P.lo, P.loLimited)}, ${end(P.hi, P.hiLimited)}]`;
+const ciText = P => `95% profile: [${end(P.lo, P.loLimited)}, ${end(P.hi, P.hiLimited)}]`;
 
 function showResult() {
   const { R, diag, source, iv, wald } = current;
@@ -1157,7 +1157,7 @@ function showResult() {
   $("v-a").textContent = fmt(R.a, 5); $("v-n").textContent = fmt(R.n, 5);
   for (const k of ["eta0", "etainf", "lam", "a", "n"]) $("ci-" + k).innerHTML = iv ? ciText(iv[k]) : `<span class="busy">computing interval…</span>`;
   $("v-m").textContent = R.D.m; $("v-src").textContent = source;
-  $("v-rms").textContent = fmt(100 * diag.rms, 3) + " %"; $("v-S").textContent = `S_w = ${fmt(R.S, 5)}, max ${fmt(100 * diag.maxAbs, 3)} %`;
+  $("v-rms").textContent = fmt(100 * diag.rms, 3) + "%"; $("v-S").textContent = `S_w = ${fmt(R.S, 5)}, max ${fmt(100 * diag.maxAbs, 3)}%`;
   const flags = [];
   const fb = Object.entries(R.atBound).filter(([, v]) => v).map(([k]) => ({ lam: "λ", a: "a", n: "n" })[k]);
   if (fb.length) flags.push(`The fitted ${fb.join(", ")} sits at a search bound: treat it as not identified, not as a value.`);
@@ -1184,10 +1184,10 @@ function showResult() {
   current.gof = g;
   if (!current.models) current.models = CY.nestedModels(R);
   $("metrics").innerHTML = [
-    row("Sum of squared relative residuals S_w", fmt(g.S, 5)), row("RMS relative error E = √(S_w/m)", fmt(100 * g.rms, 3) + " %"),
-    row("Residual std. error s = √(S_w/(m−p))", fmt(100 * g.s, 3) + " %"), row("Mean |relative residual|", fmt(100 * g.mae, 3) + " %"),
-    row("Largest |relative residual|", fmt(100 * g.maxAbs, 3) + " %"),
-    row("R² of log η", fmt(g.r2, 6)), row("Adjusted R² of log η", fmt(g.adj, 6)),
+    row("Sum of squared relative residuals S<sub>w</sub>", fmt(g.S, 5)), row("RMS relative error E = √(S<sub>w</sub>/m)", fmt(100 * g.rms, 3) + "%"),
+    row("Residual std. error s = √(S<sub>w</sub>/(m − 5))", fmt(100 * g.s, 3) + "%"), row("Mean |relative residual|", fmt(100 * g.mae, 3) + "%"),
+    row("Largest |relative residual|", fmt(100 * g.maxAbs, 3) + "%"),
+    row("R² of log₁₀ η", fmt(g.r2, 6)), row("Adjusted R² of log₁₀ η", fmt(g.adj, 6)),
     row("AICc", fmt(g.aicc, 5)), row("BIC", fmt(g.bic, 5)),
     row("Runs of equal sign (expected)", `${diag.runs} (${fmt(diag.runsExpected, 3)})`), row("Runs test p-value", diag.runsP < 1e-4 ? diag.runsP.toExponential(1) : fmt(diag.runsP, 2)),
     row("Lag-one autocorrelation", fmt(diag.lag1, 3)), row("Durbin–Watson", fmt(diag.dw, 3)),
@@ -1203,8 +1203,8 @@ function showResult() {
     const tr = document.createElement("tr"); if (mdl.aicc === bestAicc) tr.className = "best";
     const pars = Object.entries(mdl.pars).map(([k, v]) => `${k} = ${fmt(v, 4)}`).join(", ");
     const t = mdl.test;
-    const test = t ? (isFinite(t.F) ? `F(${t.d1},${t.d2}) = ${fmt(t.F, 3)}, p = ${t.p < 1e-4 ? t.p.toExponential(1) : fmt(t.p, 2)} <span class="verdict ${t.p < 0.05 ? "yes" : "no"}">${t.p < 0.05 ? "extra parameter(s) justified" : "not justified at 5 %"}</span>` : "–") : "reference";
-    tr.innerHTML = `<td>${mdl.name}</td><td>${mdl.p}</td><td style="text-align:left">${pars}</td><td>${fmt(100 * mdl.rms, 3)} %</td><td>${fmt(mdl.r2, 5)}</td><td>${fmt(mdl.aicc, 5)}</td><td>${fmt(mdl.bic, 5)}</td><td style="text-align:left">${test}</td>`;
+    const test = t ? (isFinite(t.F) ? `F(${t.d1},${t.d2}) = ${fmt(t.F, 3)}, p = ${t.p < 1e-4 ? t.p.toExponential(1) : fmt(t.p, 2)} <span class="verdict ${t.p < 0.05 ? "yes" : "no"}">${t.p < 0.05 ? "extra parameter(s) justified" : "not justified at 5%"}</span>` : "–") : "reference";
+    tr.innerHTML = `<td>${mdl.name}</td><td>${mdl.p}</td><td style="text-align:left">${pars}</td><td>${fmt(100 * mdl.rms, 3)}%</td><td>${fmt(mdl.r2, 5)}</td><td>${fmt(mdl.aicc, 5)}</td><td>${fmt(mdl.bic, 5)}</td><td style="text-align:left">${test}</td>`;
     tbm.appendChild(tr);
   }
   $("res-note").textContent = `Fitted minus measured viscosity, relative to the measured value. Runs ${diag.runs} against ${fmt(diag.runsExpected, 3)} expected for independent errors; Durbin–Watson ${fmt(diag.dw, 3)} (2 for independent errors).`;
@@ -1355,7 +1355,7 @@ function drawCharts() {
     svgChart($("c-flow"), { xLog: true, yScale: "log", xLabel: "wall shear rate of the best fit (1/s)", yLabel: "Q_max / Q_min", bands: [[band.gw[0], g0]],
       series: [{ type: "line", data: [{ x: band.gw[0], y: 1 }, { x: band.gw[band.gw.length - 1], y: 1 }], color: ink, width: 1 }, { type: "line", data: pts, color: teal, width: 2.2 }] });
     const k2 = band.gw.reduce((b, v, k) => Math.abs(Math.log(v / (g0 / 100))) < Math.abs(Math.log(band.gw[b] / (g0 / 100))) ? k : b, 0);
-    $("flow-note").textContent = `Ratio of the largest to the smallest flow rate at the same wall shear stress over ${band.nSets} parameter sets sampled from the one-parameter 95 % profile set (shaded: below the measured shear rates)${band.nExcluded ? `; ${band.nExcluded} set(s) whose flow curve does not reach the highest wall stress were left out` : ""}. Two decades below the data the ratio is ${fmt(band.ratio[k2], 3)} for these data.`;
+    $("flow-note").textContent = `Ratio of the largest to the smallest flow rate at the same wall shear stress over ${band.nSets} parameter sets sampled from the one-parameter 95% profile set (shaded: below the measured shear rates)${band.nExcluded ? `; ${band.nExcluded} set(s) whose flow curve does not reach the highest wall stress were left out` : ""}. Two decades below the data the ratio is ${fmt(band.ratio[k2], 3)} for these data.`;
   } else $("c-flow").innerHTML = `<p class="busy" style="padding:12px">computing…</p>`;
 }
 window.addEventListener("resize", () => { if (current) drawCharts(); });
@@ -1402,7 +1402,7 @@ $("btn-dl-json").addEventListener("click", () => {
     a_bounds: R.aBounds, n_bounds: R.nBounds, grid: R.grid, at_bound: R.atBound, eta_inf_constraint_active: R.etaInfActive,
     best_node_has_no_interior_root: R.best.noInteriorRoot,
     profile_intervals_95: iv ? Object.fromEntries(Object.entries(iv).map(([k, v]) => [k, [v.lo, v.hi]])) : null,
-    linearised_intervals_95: wald,
+    linearized_intervals_95: wald,
     diagnostics: { rms: diag.rms, max_abs: diag.maxAbs, runs: diag.runs, runs_expected: diag.runsExpected, runs_p_value: diag.runsP, lag1_autocorrelation: diag.lag1, durbin_watson: diag.dw, residuals: Array.from(diag.residuals) },
     goodness_of_fit: current.gof ? { S_w: current.gof.S, rms_relative: current.gof.rms, residual_std_error: current.gof.s, mean_abs_relative: current.gof.mae,
       max_abs_relative: current.gof.maxAbs, S_log: current.gof.Slog, r_squared_log: current.gof.r2, adjusted_r_squared_log: current.gof.adj,

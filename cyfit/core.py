@@ -109,7 +109,7 @@ def determinant(D, lnlam, a, n, branch='auto'):
 
     lnlam, a, n broadcast to a common shape (...).  For the unconstrained
     branch F = det[[1, rho, -bu], [rho, 1, -bv], [pu, pv, -bp]] with
-    unit-normalised columns U~ = (1/eta)/|.|, V~ = (g/eta)/|.|, Psi~ = (psi/eta)/|.|.
+    unit-normalized columns U~ = (1/eta)/|.|, V~ = (g/eta)/|.|, Psi~ = (psi/eta)/|.|.
     On the branch with eta_inf = 0 active, F = det[[1, -bv], [pv, -bp]].
     On the Newtonian edge (Delta = 0 active) S_w does not depend on lam and F = 0.
     Returns F, S, eta_inf, Delta, con, F_identity (= det G * sum Psi~ r).
@@ -209,7 +209,7 @@ def vp_residual(D, theta):
 def map_minima(Smap, ok, kmax=5):
     """Indices of the local minima of the map among the nodes marked ok, lowest first (at most kmax).
 
-    A node is a local minimum if no neighbouring ok node (8 neighbours) has a smaller value.
+    A node is a local minimum if no neighboring ok node (8 neighbors) has a smaller value.
     """
     P = np.pad(np.where(ok, Smap, np.inf), 1, constant_values=np.inf)
     c = P[1:-1, 1:-1]
@@ -300,7 +300,7 @@ def fit_cy(gd, eta, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), na=41, nn=46, nlam
 def log_fit(D, start, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9)):
     """Local polish on S_log = sum[log10(eta_model/eta_i)]^2 from a given start.
 
-    Parametrised by log10(Delta), eta_inf >= 0, ln lam, ln a and n, so that the
+    Parametrized by log10(Delta), eta_inf >= 0, ln lam, ln a and n, so that the
     result stays in the admissible set eta0 >= eta_inf >= 0 of the fit without starting values.
     """
     s = D.eta.min()
@@ -344,12 +344,12 @@ def node_profile(D, a, n, nlam=401):
 
 
 def wald_intervals(D, fit, level=0.95):
-    """Linearised (Wald) intervals on S_w for (eta0, etainf, lam, a, n)."""
+    """Linearized (Wald) intervals on S_w for (eta0, etainf, lam, a, n)."""
     if D.m <= 5:
-        raise ValueError(f"linearised intervals need more than five points (m = {D.m})")
+        raise ValueError(f"linearized intervals need more than five points (m = {D.m})")
     if fit['n'] < 1e-9:
-        # the estimate lies on the bound n = 0, where a symmetric linearised interval has no meaning
-        raise np.linalg.LinAlgError("linearised intervals undefined: the fitted n lies on its bound n = 0")
+        # the estimate lies on the bound n = 0, where a symmetric linearized interval has no meaning
+        raise np.linalg.LinAlgError("linearized intervals undefined: the fitted n lies on its bound n = 0")
     p = np.array([fit['eta0'], fit['etainf'], fit['lam'], fit['a'], fit['n']])
 
     def r(q):
@@ -364,7 +364,7 @@ def wald_intervals(D, fit, level=0.95):
     try:
         C = s2 * np.linalg.inv(J.T @ J)
     except np.linalg.LinAlgError as e:
-        raise np.linalg.LinAlgError("linearised intervals undefined: the Jacobian is singular "
+        raise np.linalg.LinAlgError("linearized intervals undefined: the Jacobian is singular "
                                     "(a parameter does not affect the fit)") from e
     se = np.sqrt(np.diag(C))
     tq = tdist.ppf(0.5 + level / 2, D.m - 5)

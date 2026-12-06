@@ -111,7 +111,7 @@ macros.update(SYNoursmin=pct(min(ours)), SYNlmmin=pct(min(lm)), SYNlmmax=pct(max
 _ttr = [1e3 * v['t_tr_median'] for v in S.values()]
 macros.update(SYNtrmin=f'{min(_ttr):.0f}', SYNtrmax=f'{max(_ttr):.0f}')
 
-# flow-rate ratios Q_max/Q_min of the 95 % band
+# flow-rate ratios Q_max/Q_min of the 95% band
 for tag, pre in [('ps285k', 'PS'), ('skalak', 'SK')]:
     M = np.load(os.path.join(RES, f'{tag}_maps.npz')); gw = M['gw']; g0, g1 = M['gd_range']
     i = np.argmin(np.abs(gw - g0)); j = np.argmin(np.abs(gw - g0 / 10))
@@ -189,15 +189,15 @@ macros.update(CVprofmin=pct(min(cv['prof_' + k][0] for k in P4)), CVprofmax=pct(
               CVwaldmin=pct(min(cv['wald_' + k][0] for k in P4)), CVwaldmax=pct(max(cv['wald_' + k][2] for k in P4)),
               CVwaldnan=pct(nanmax))
 fl_ = rb['flow']
-psd = max(abs(fl_['ps285k']['optimised_ratio_window'][j] / fl_['ps285k']['cloud41']['ratio'][j] - 1) for j in (0, 1))
+psd = max(abs(fl_['ps285k']['optimized_ratio_window'][j] / fl_['ps285k']['cloud41']['ratio'][j] - 1) for j in (0, 1))
 macros.update(FLpsdiff=f"{100*psd:.0f}\\%" if psd >= 0.01 else r'1\%',
               FLskcloudsixtyone=f"{fl_['skalak']['cloud61']['ratio'][1]:.0f}",
-              FLskoptwin=f"{fl_['skalak']['optimised_ratio_window'][1]:.0f}",
-              FLsksisko=f"{fl_['skalak']['optimised_ratio_sisko'][1]:.0f}",
-              FLsklowopt=f"{fl_['skalak']['optimised_ratio_window'][0]:.2f}",
-              # every sampled or optimised ratio is a lower bound of the true range, so the largest of them, rounded down
-              FLskatleast=f"{int(np.floor(max(fl_['skalak']['cloud41']['ratio'][1], fl_['skalak']['cloud61']['ratio'][1], fl_['skalak']['optimised_ratio_window'][1])))}",
-              FLlinoversisko=f"{float(macros['SKflowlinratiodec'])/fl_['skalak']['optimised_ratio_sisko'][1]:.0f}")
+              FLskoptwin=f"{fl_['skalak']['optimized_ratio_window'][1]:.0f}",
+              FLsksisko=f"{fl_['skalak']['optimized_ratio_sisko'][1]:.0f}",
+              FLsklowopt=f"{fl_['skalak']['optimized_ratio_window'][0]:.2f}",
+              # every sampled or optimized ratio is a lower bound of the true range, so the largest of them, rounded down
+              FLskatleast=f"{int(np.floor(max(fl_['skalak']['cloud41']['ratio'][1], fl_['skalak']['cloud61']['ratio'][1], fl_['skalak']['optimized_ratio_window'][1])))}",
+              FLlinoversisko=f"{float(macros['SKflowlinratiodec'])/fl_['skalak']['optimized_ratio_sisko'][1]:.0f}")
 # goodness of fit and extra-sum-of-squares tests of the simpler models against the full fit
 def _pv(x):
     return num(x, 1) if x < 0.01 else f'{x:.2f}'
@@ -237,7 +237,7 @@ macros.update(TRnsets=str(tr['nrep'] * len(T)), TRnrep=str(tr['nrep']),
               TRcovmax=pct(max(v['prof_' + k] for v in T.values() for k in P4)))
 mc = rb['mc']
 macros.update(MCtenwide=f"{mc['wide'][0]:.1f}--{mc['wide'][1]:.1f}", MCtenlam=f"{mc['lam_excluded'][0]:.0f}--{mc['lam_excluded'][1]:.0f}")
-# joint 95 % region of (a, n) for one realisation of set A (1 % noise) against window width (figure_data.npz)
+# joint 95% region of (a, n) for one realization of set A (1% noise) against window width (figure_data.npz)
 for w, wn in ((2, 'two'), (3, 'three'), (4, 'four'), (6, 'six')):
     _S = Zf[f'win{w}_S']; _r = _S <= cyfit.thresholds(float(Zf[f'win{w}_Smin']), int(Zf[f'win{w}_m']), 2)
     _nn = Zf['win_n'][_r.any(axis=0)]
@@ -271,7 +271,7 @@ _inside = sum((c['lo'] <= _f0['eta0'] and (_open(c) or _f0['eta0'] <= c['hi'])) 
               for c, l in zip(_ce, _cl))
 _dr = [r['fit']['eta0'] / _f0['eta0'] for r in _rows]; _nn = [r['fit']['n'] for r in _rows]
 # fitted eta0 relative to the full-data value: fits with an interior root, and edge values without one
-# (the local refinement can stop within 1 % of the upper end of the lambda window, 1e2/gd_min, where the residual is flat)
+# (the local refinement can stop within 1% of the upper end of the lambda window, 1e2/gd_min, where the residual is flat)
 _edge = [r['fit']['at_lam_bound'] or r['fit']['lam'] * _gd[k] > 99 for k, r in enumerate(_rows)]
 assert all(_edge[_kn:]) and not any(_edge[:_kn])
 _dr_root = [d for d, e in zip(_dr, _edge) if not e]
@@ -329,7 +329,7 @@ def wcell(p, key, scale=1.0, fmt='{:.4g}'):
 
 
 rows = [('$\\eta_0$', 'eta0'), ('$\\eta_\\infty$', 'etainf'), ('$\\lambda$ (s)', 'lam'), ('$a$', 'a'), ('$n$', 'n')]
-L = [r'\begin{tabular}{lccc}', r'\toprule', r'Parameter & fit & 95\% profile interval & 95\% linearised interval\\']
+L = [r'\begin{tabular}{lccc}', r'\toprule', r'Parameter & fit & 95\% profile interval & 95\% linearized interval\\']
 for P, name, unit in [(ps, 'PS 285k', r'Pa$\cdot$s'), (sk, 'Blood', r'mPa$\cdot$s')]:
     L += [r'\midrule', r'\multicolumn{4}{l}{\textit{' + name + r'}, viscosities in ' + unit + r'}\\']
     for lab, key in rows:

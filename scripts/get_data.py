@@ -12,7 +12,7 @@ if __name__ == '__main__':
     d = 10.0 ** loadmat(io.BytesIO(raw))['Skalak1981']
     d = d[np.argsort(d[:, 0])]
     np.savetxt(OUT, d, fmt='%.9g',
-               header='shear rate (1/s)  viscosity (mPa s); Skalak et al. (1981) blood data as digitised by '
+               header='shear rate (1/s)  viscosity (mPa s); Skalak et al. (1981) blood data as digitized by '
                       'Gallagher et al. (2019), file Salak1981.mat (stored as log10), '
                       'gitlab.com/meuriggallagher/nonnewtonianparamident')
     print('wrote', OUT, d.shape)

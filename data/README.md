@@ -8,4 +8,4 @@ Viscosity master curve of a linear polystyrene of molar mass 285 kg/mol, from sm
 
 ## `skalak1981_blood.txt` – human blood (downloaded by `scripts/get_data.py`)
 
-Data of R. Skalak, S. R. Keller, T. W. Secomb, J. Biomech. Eng. 103 (1981) 102–115, as digitised from P. D. Ballyk et al., Biorheology 31 (1994) 565–586, by M. T. Gallagher et al., J. Biomech. 85 (2019) 230–238, and published at https://gitlab.com/meuriggallagher/nonnewtonianparamident (file `Salak1981.mat`, log10 values). Format: shear rate (1/s) and viscosity (mPa·s), 12 rows.
+Data of R. Skalak, S. R. Keller, T. W. Secomb, J. Biomech. Eng. 103 (1981) 102–115, as digitized from P. D. Ballyk et al., Biorheology 31 (1994) 565–586, by M. T. Gallagher et al., J. Biomech. 85 (2019) 230–238, and published at https://gitlab.com/meuriggallagher/nonnewtonianparamident (file `Salak1981.mat`, log10 values). Format: shear rate (1/s) and viscosity (mPa·s), 12 rows.

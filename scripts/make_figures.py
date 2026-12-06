@@ -14,7 +14,7 @@ RES = os.path.join(HERE, '..', 'results'); FIG = os.path.join(HERE, '..', 'figur
 os.makedirs(FIG, exist_ok=True)
 TW = 390 / 72.27          # elsarticle preprint text width (in)
 # All text is at least 8 pt and all lines at least 0.5 pt at this size (AIP Publishing figure rules).
-BLUE, ORANGE, GREEN, GREY, INK = '#2a78d6', '#eb6834', '#2a9d5c', '#7a7a7a', '#0b0b0b'
+BLUE, ORANGE, GREEN, GRAY, INK = '#2a78d6', '#eb6834', '#2a9d5c', '#7a7a7a', '#0b0b0b'
 mpl.rcParams.update({
     'font.family': 'STIXGeneral', 'mathtext.fontset': 'stix', 'font.size': 8.5,
     'axes.labelsize': 8.5, 'axes.titlesize': 8.5, 'legend.fontsize': 8.0,
@@ -68,7 +68,7 @@ def fig1():
     ax = axs[0, 1]
     ax.plot(lam, M['F_opt'], '-', color=BLUE, label=rf'$a={fw["a"]:.3f}$, $n={fw["n"]:.4f}$')
     ax.plot(lamn, Z['ps_noroot_F'], '--', color=ORANGE, label=rf'$a={fw["a"]:.3f}$, $n=0.5$')
-    ax.axhline(0, color=GREY, lw=0.8)
+    ax.axhline(0, color=GRAY, lw=0.8)
     ax.plot([fw['lam']], [0], 'o', color=BLUE, ms=5, zorder=5)
     ax.set_xscale('log'); ax.set_yscale('symlog', linthresh=1e-4, linscale=0.6)
     ax.set_xlabel(r'$\lambda$ (s)'); ax.set_ylabel(r'scaled determinant $F(\lambda)$'); ax.legend(loc='upper left'); letter(ax, 'b')
@@ -101,7 +101,7 @@ def _map(ax, M, S, vmax=2.0, title=None):
     nr = (M['flag'] != 0).astype(float)
     ax.contourf(A, N, nr.T, levels=[0.5, 1.5], colors='none', hatches=['////'])
     ax.contour(A, N, nr.T, levels=[0.5], colors='w', linewidths=2.0)          # edge of the hatched region: black dashes
-    ax.contour(A, N, nr.T, levels=[0.5], colors='k', linewidths=1.0, linestyles='--')   # on white, visible on every colour
+    ax.contour(A, N, nr.T, levels=[0.5], colors='k', linewidths=1.0, linestyles='--')   # on white, visible on every color
     ax.contour(A, N, (M['Smap'] / Smin).T, levels=[S['thresholds']['2'] / Smin], colors='w', linewidths=1.3)
     ax.plot([S['fit_w']['a']], [S['fit_w']['n']], '*', color=ORANGE, ms=8, mec='k', mew=0.5)
     ax.set_xscale('log'); ax.set_xlabel(r'$a$'); ax.set_ylabel(r'$n$')
@@ -125,7 +125,7 @@ def fig3():
     """Relative residuals: (a) fits of the method to both data sets, (b) PS 285k, fit of the method and Monte Carlo runs."""
     fig, axs = plt.subplots(1, 2, figsize=(TW, 0.42 * TW))
     ax = axs[0]
-    ax.axhline(0, color=GREY, lw=0.8)
+    ax.axhline(0, color=GRAY, lw=0.8)
     for tag, c, mk, lab in [('ps285k', BLUE, 'o', 'PS 285k'), ('skalak', ORANGE, 's', 'blood')]:
         M, S = load(tag); gd, eta = data(tag)
         ax.semilogx(gd, cyfit.cy_eta(gd, *P(S['fit_w'])) / eta - 1, mk + '-', color=c, ms=3, lw=1.0,
@@ -137,7 +137,7 @@ def fig3():
     M, S = load('ps285k'); gd, eta = data('ps285k')
     fw = S['fit_w']; kim = S['comparison']['kim']
     ax = axs[1]
-    ax.axhline(0, color=GREY, lw=0.8)
+    ax.axhline(0, color=GRAY, lw=0.8)
     ax.semilogx(gd, cyfit.cy_eta(gd, *P(fw)) / eta - 1, 'o-', color=BLUE, ms=3, lw=1.0, label='fit, this work')
     for key, c, mk, lab in [('lam_excluded', INK, 'D', r'box excludes $\lambda^*$'), ('eta0_excluded', GREEN, '^', r'box excludes $\eta_0^*$')]:
         p = np.array(kim[key]['median_params'])
@@ -165,12 +165,12 @@ def fig5():
     ax.legend(loc='upper right', fontsize=8.0); letter(ax, 'a')
     ax = axs[0, 1]
     ax.semilogx(Z['sk_prof_lam_v'], Z['sk_prof_lam_S'] / Smin, '-', color=BLUE)
-    ax.axhline(th1, color=GREY, ls='--', lw=1.0, label='95% bound, one parameter')
+    ax.axhline(th1, color=GRAY, ls='--', lw=1.0, label='95% bound, one parameter')
     ax.plot([fw['lam']], [1], 'o', color=BLUE, ms=5)
     ax.set_xlabel(r'$\lambda$ (s)'); ax.set_ylabel(r'profiled $S_{\rm w}/S_{\min}$'); ax.legend(loc='upper right'); letter(ax, 'b')
     ax = axs[1, 0]
     ax.semilogx(Z['sk_prof_a_v'], Z['sk_prof_a_S'] / Smin, '-', color=BLUE, label=r'profile in $a$')
-    ax.axhline(th1, color=GREY, ls='--', lw=1.0, label='95% bound, one parameter')
+    ax.axhline(th1, color=GRAY, ls='--', lw=1.0, label='95% bound, one parameter')
     ax.plot([fw['a']], [1], 'o', color=BLUE, ms=5)
     ax.set_ylim(0.95, max(th1 * 1.3, (Z['sk_prof_a_S'] / Smin).max() * 1.05))
     ax.set_xlabel(r'$a$'); ax.set_ylabel(r'profiled $S_{\rm w}/S_{\min}$'); ax.legend(loc='upper right')
@@ -200,7 +200,7 @@ def fig6(name='fig6_synthetic'):
     X, case = Z['data'], Z['case']; k = {c: i for i, c in enumerate(Z['cols'])}
     W, noise, nrep = S['windows'], S['noise'], S['nrep']
     style = {'A': (BLUE, 'o', 'A, melt-like'), 'B': (ORANGE, 's', 'B, blood-like'), 'C': (GREEN, '^', 'C, sharp transition')}
-    # horizontal offsets: three sets side by side, 1 % and 5 % noise next to each other
+    # horizontal offsets: three sets side by side, 1% and 5% noise next to each other
     off = {('A', 0.01): -0.36, ('A', 0.05): -0.24, ('B', 0.01): -0.06, ('B', 0.05): 0.06, ('C', 0.01): 0.24, ('C', 0.05): 0.36}
     fig, axs = plt.subplots(2, 2, figsize=(TW, 0.86 * TW), sharex=True)
     for c in ('A', 'B', 'C'):
@@ -218,10 +218,10 @@ def fig6(name='fig6_synthetic'):
                     ax.plot(x, med, mk, color=col, mfc=col if filled else 'w', mec=col, mew=1.0, ms=4, zorder=3)
                 cov = S['summary'][f'{c}_w{w}_e{int(round(100*eps))}']['cover_an']
                 axs[1, 1].plot(x, cov, mk, color=col, mfc=col if filled else 'w', mec=col, mew=1.0, ms=4, zorder=3)
-    ax = axs[0, 0]; ax.axhline(0, color=GREY, lw=0.8, zorder=0)
+    ax = axs[0, 0]; ax.axhline(0, color=GRAY, lw=0.8, zorder=0)
     ax.set_ylabel(r'fitted minus true $n$'); lo, hi = ax.get_ylim(); r = 1.1 * max(-lo, hi); ax.set_ylim(-r, r)
     for ax, lab in ((axs[0, 1], r'fitted $a$ / true $a$'), (axs[1, 0], r'fitted $\lambda$ / true $\lambda$')):
-        ax.set_yscale('log'); ax.axhline(1, color=GREY, lw=0.8, zorder=0); ax.set_ylabel(lab)
+        ax.set_yscale('log'); ax.axhline(1, color=GRAY, lw=0.8, zorder=0); ax.set_ylabel(lab)
     for ax in (axs[0, 1], axs[1, 0]):   # symmetric about 1 on the log axis
         lo, hi = ax.get_ylim(); r = 1.15 * max(1 / lo, hi)
         ax.set_ylim(1 / r, r)
@@ -230,7 +230,7 @@ def fig6(name='fig6_synthetic'):
         ax.yaxis.set_minor_locator(mpl.ticker.NullLocator())
     se = 1.96 * np.sqrt(0.95 * 0.05 / nrep)
     ax = axs[1, 1]
-    ax.axhspan(0.95 - se, 0.95 + se, color='0.9', zorder=0); ax.axhline(0.95, color=GREY, ls=':', lw=1.0)
+    ax.axhspan(0.95 - se, 0.95 + se, color='0.9', zorder=0); ax.axhline(0.95, color=GRAY, ls=':', lw=1.0)
     ax.set_ylim(0.82, 1.02); ax.set_ylabel(r'coverage of true $(a,n)$ by the 95% region')
     for ax in axs[1]:
         ax.set_xlabel('width of shear-rate window (decades)')
@@ -280,7 +280,7 @@ def fig4():
         c = COL[k]; f = rows[k]['fit']
         ax.fill_between(gg, Z[f'lo_{k}'], Z[f'hi_{k}'], color=c, alpha=0.22, lw=0)
         ax.loglog(gd[:k], eta[:k], 'o', mfc='none', mec=LIGHT, mew=0.7, ms=3.0)
-        ax.loglog(gd[k:], eta[k:], 'o', mfc=GREY, mec=GREY, ms=2.6)
+        ax.loglog(gd[k:], eta[k:], 'o', mfc=GRAY, mec=GRAY, ms=2.6)
         ax.loglog(gg, cyfit.cy_eta(gg, *P(f)), '-', color=c)
         ax.axvline(1 / lam_full, color=GREEN, lw=0.9, ls=':')
         ax.set_xlim(gg[0], gg[-1]); ax.set_ylim(2e4, 3e11)
@@ -289,7 +289,7 @@ def fig4():
                 ha='right', va='top', fontsize=8.0, color=c)
         letter(ax, s)
     axl[0].legend(handles=[
-        Line2D([], [], marker='o', ls='', mfc=GREY, mec=GREY, ms=2.6, label='data used in the fit'),
+        Line2D([], [], marker='o', ls='', mfc=GRAY, mec=GRAY, ms=2.6, label='data used in the fit'),
         Line2D([], [], marker='o', ls='', mfc='none', mec=LIGHT, ms=3.0, label='data removed'),
         Line2D([], [], color=INK, label='best fit'),
         plt.Rectangle((0, 0), 1, 1, fc=INK, alpha=0.22, ec='none', label='curves allowed at 95%')],
@@ -301,12 +301,12 @@ def fig4():
         ax4.plot([gd[k], gd[k]], [ci['lo'], top if op else ci['hi']], color=c, lw=1.6 if big else 0.9, zorder=3 if big else 2)
         if op:
             ax4.plot(gd[k], 0.78 * top, '^', color=c, ms=3.4 if big else 2.6, zorder=3 if big else 2)
-        edge = r['fit']['at_lam_bound'] or r['fit']['lam'] * gd[k] > 99   # no interior root: lambda at the upper end of its window, 1e2/gd_min (within 1 %)
+        edge = r['fit']['at_lam_bound'] or r['fit']['lam'] * gd[k] > 99   # no interior root: lambda at the upper end of its window, 1e2/gd_min (within 1%)
         ax4.plot(gd[k], r['fit']['eta0'], 'o', color=c, mfc='w' if edge else c, mew=0.9 if big else 0.7,
                  ms=3.8 if big else 2.6, zorder=4 if big else 3)
     ax4.axhline(eta0_full, color=INK, lw=0.8, ls='--'); ax4.axvline(1 / lam_full, color=GREEN, lw=0.9, ls=':')
     ax4.set_xscale('log'); ax4.set_yscale('log'); ax4.set_ylim(1e4, top)
-    for k, s in zip(KS, 'abc'):          # the three cases of panels (a)-(c), also readable without colour
+    for k, s in zip(KS, 'abc'):          # the three cases of panels (a)-(c), also readable without color
         ax4.annotate(f'({s})', (gd[k], rows[k]['profile95_exact']['eta0']['lo']), xytext=(0, -4), textcoords='offset points',
                      ha='center', va='top', fontsize=8.0, color=COL[k]); ax4.set_xlim(2.5e-5, 0.12)
     ax4.set_xlabel(r'lowest measured shear rate, $\dot\gamma_{\min}$ (s$^{-1}$)'); ax4.set_ylabel(r'$\eta_0$ (Pa$\cdot$s)')

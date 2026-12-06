@@ -14,13 +14,13 @@
 3. residuals: runs test, lag-1 autocorrelation and Durbin-Watson statistic of the
               relative residuals; residual bootstrap (i.i.d. and moving-block) of
               the polystyrene fit, compared with the profile intervals.
-4. coverage:  coverage of the one-parameter profile intervals and of the linearised
+4. coverage:  coverage of the one-parameter profile intervals and of the linearized
               (Wald) intervals of n, lam, eta0 and a in the synthetic study.
 5. flow:      the flow-rate band at the two wall stresses quoted in the paper from a
-              denser profile set and by constrained optimisation.
+              denser profile set and by constrained optimization.
 6. Monte Carlo with ten times more samples per iteration.
    bisection: precision of the time constant from bisection on F and from direct
-              minimisation of the profiled residual.
+              minimization of the profiled residual.
 7. sisko:     at nodes without an interior root, the map value at the upper end of the
               lam window against the infimum over larger lam and the Sisko limit.
 8. truncated: blood-like synthetic data that start at or beyond the transition
@@ -292,7 +292,7 @@ def part_residuals(pool, B=400, blocks=None):
             X = np.array(pool.map(_boot_fit, jobs, chunksize=8))
             boot[str(b)] = {k: np.percentile(X[:, i], [2.5, 97.5]).tolist() for i, k in enumerate(['eta0', 'etainf', 'lam', 'a', 'n'])}
             boot[str(b)]['frac_at_bound'] = float(X[:, 5].mean())
-            # flow-rate band of the bootstrap fits (2.5 to 97.5 %) at the wall stresses of the flow-rate band
+            # flow-rate band of the bootstrap fits (2.5 to 97.5%) at the wall stresses of the flow-rate band
             M = np.load(os.path.join(OUT, f'{tag}_maps.npz'))
             Q = cyfit.apparent_shear_rate(X[:, :5], M['tau_w'])
             qlo, qhi = np.percentile(Q, [2.5, 97.5], axis=0)
@@ -379,7 +379,7 @@ def part_flow(pool):
             res[f'cloud{nz}'] = dict(n_sets=int(len(C)), ratio=(Q.max(0) / Q.min(0)).tolist())
             if nz == 41:
                 Q41, C41 = Q, np.vstack([pb, C])
-        # constrained optimisation of ln Q at each wall stress, from the extreme points of the cloud
+        # constrained optimization of ln Q at each wall stress, from the extreme points of the cloud
         thr = S['thresholds']['1']
         sc = max(fw['etainf'], 1e-3 * D.eta.min())
 
@@ -403,7 +403,7 @@ def part_flow(pool):
                                                                        gd_lo=1e-18, gd_hi=1e12)[0, 0])
                     except ValueError:
                         # trial point whose flow curve does not reach the wall stress (far outside
-                        # the 95 % set): a large objective keeps the optimiser away from it
+                        # the 95% set): a large objective keeps the optimizer away from it
                         return 1e3
                 cons = {'type': 'ineq', 'fun': lambda x: 1.0 - cyfit.S_w_params(D, unpack(x))[0] / thr}
                 k0 = np.argsort(sgn * Q41[:, col])[::-1][:3]
@@ -419,7 +419,7 @@ def part_flow(pool):
                 ext.append(best); pars.append(bp)
             opt.append(max(ext) / min(ext))
             at_a.append([bool(np.isclose(q[3], A_B[1], rtol=1e-4) or np.isclose(q[3], A_B[0], rtol=1e-4)) for q in pars])
-          res['optimised_ratio_' + wtag] = opt
+          res['optimized_ratio_' + wtag] = opt
           res['extremes_at_a_bound_' + wtag] = at_a
         out[tag] = res
         print('flow', tag, res, flush=True)
@@ -478,7 +478,7 @@ def part_sisko(pool):
 
 
 def part_bisection(pool):
-    """Time constant at the optimal exponents: bisection on F against direct minimisation of S_p (Brent)."""
+    """Time constant at the optimal exponents: bisection on F against direct minimization of S_p (Brent)."""
     from scipy.optimize import minimize_scalar
     out = {}
     for tag, (gd, eta) in real().items():
@@ -524,7 +524,7 @@ def truncated_one(job):
     inside = lam <= lam_hi
     S_in = Sr[inside].min() if inside.any() else np.inf       # bounded fits that stay inside the lam window
     S_ref = min(fw['S'], Sr.min())
-    near = Sr[1:] <= 1.01 * S_ref                                 # random starts within 1 % of the lowest residual
+    near = Sr[1:] <= 1.01 * S_ref                                 # random starts within 1% of the lowest residual
     dec = lambda v: float(np.log10(v.max() / v.min())) if v.size > 1 else 0.0
     res = dict(job=list(job), ours_success=float(fw['S'] <= S_ref * (1 + TOL)), ours_excess=float(fw['S'] / S_ref - 1),
                ours_excess_inside=float(max(0.0, fw['S'] / min(S_in, fw['S']) - 1)),

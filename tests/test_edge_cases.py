@@ -119,7 +119,7 @@ def test_map_minima_finds_separate_basins() -> None:
     S = np.array([[3.0, 2.0, 3.0, 4.0], [3.0, 2.5, 3.0, 1.0], [5.0, 4.0, 3.0, 2.0]])
     ok = np.ones_like(S, bool)
     assert cyfit.map_minima(S, ok) == [(1, 3), (0, 1)]
-    ok[1, 3] = False                       # without that node its neighbours compete
+    ok[1, 3] = False                       # without that node its neighbors compete
     assert cyfit.map_minima(S, ok)[0] == (0, 1)
 
 
@@ -133,7 +133,7 @@ def test_refinement_from_several_basins_is_never_worse() -> None:
     assert five < one * 0.99
 
 
-def test_linearised_intervals_are_undefined_on_the_bound_n_zero() -> None:
+def test_linearized_intervals_are_undefined_on_the_bound_n_zero() -> None:
     gd, eta = synthetic_data(eta0=1.0, etainf=0.0, lam=1.0, a=2.0, n=0.0, decades=3, noise=0.0)
     fit = cyfit.fit_carreau_yasuda(gd, eta, log_polish=False)
     assert fit.n < 1e-9

@@ -4,7 +4,7 @@ Conventions
 -----------
 ``m`` data points, ``p`` fitted parameters, relative residuals
 ``r_i = eta_fit(gd_i)/eta_i - 1`` and ``S_w = sum r_i^2``, the quantity the fit
-minimises.  The information criteria use the Gaussian likelihood of the
+minimizes.  The information criteria use the Gaussian likelihood of the
 relative residuals with the error variance profiled out, ``m ln(S_w/m) + const``;
 the constant cancels in differences between models fitted to the same data,
 which is the only way the criteria should be used.
@@ -36,7 +36,7 @@ class GoodnessOfFit:
     m: int
     p: int
     S_w: float
-    """Sum of squared relative residuals, the quantity the fit minimises."""
+    """Sum of squared relative residuals, the quantity the fit minimizes."""
     rms_relative: float
     """E = sqrt(S_w/m)."""
     residual_std_error: float
@@ -67,9 +67,9 @@ class GoodnessOfFit:
     def table(self) -> str:
         return "\n".join([
             f"  S_w (sum of squared relative residuals)   {self.S_w:.6g}",
-            f"  RMS relative error E = sqrt(S_w/m)        {100 * self.rms_relative:.3g} %",
-            f"  residual std. error s = sqrt(S_w/(m-p))   {100 * self.residual_std_error:.3g} %",
-            f"  mean / largest |relative residual|        {100 * self.mean_abs_relative:.3g} % / {100 * self.max_abs_relative:.3g} %",
+            f"  RMS relative error E = sqrt(S_w/m)        {100 * self.rms_relative:.3g}%",
+            f"  residual std. error s = sqrt(S_w/(m-k))   {100 * self.residual_std_error:.3g}%",
+            f"  mean / largest |relative residual|        {100 * self.mean_abs_relative:.3g}% / {100 * self.max_abs_relative:.3g}%",
             f"  R^2 of log10(eta), adjusted               {self.r_squared_log:.6f}, {self.adjusted_r_squared_log:.6f}",
             f"  AICc, BIC                                 {self.aicc:.2f}, {self.bic:.2f}",
             f"  Durbin-Watson                             {self.durbin_watson:.2f}",
@@ -254,7 +254,7 @@ class ModelComparison:
             lines.append(f"{mf.name:<20}{mf.p:>2}{mf.S_w:>12.5g}{100 * mf.rms_relative:>8.3g}{mf.r_squared_log:>10.5f}"
                          f"{mf.aicc:>10.2f}{mf.bic:>10.2f}  {pars}{'  <- lowest AICc' if mf is best else ''}")
         for t in self.tests:
-            verdict = "justified" if t.extra_parameters_justified else "NOT justified at the 5 % level"
+            verdict = "justified" if t.extra_parameters_justified else "NOT justified at the 5% level"
             lines.append(f"  F-test {t.reduced} -> Carreau-Yasuda: F({t.df1},{t.df2}) = {t.F:.3g}, p = {t.p_value:.3g}: "
                          f"extra parameter(s) {verdict}")
         return "\n".join(lines)

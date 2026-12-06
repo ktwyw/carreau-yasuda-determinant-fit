@@ -17,7 +17,7 @@ def test_statistics_match_their_definitions() -> None:
     assert np.isclose(g.aic, m * np.log(g.S_w / m) + 10) and np.isclose(g.bic, m * np.log(g.S_w / m) + 5 * np.log(m))
     assert np.isclose(g.aicc, g.aic + 60 / (m - 6))
     assert 0.999 < g.adjusted_r_squared_log < g.r_squared_log < 1
-    assert abs(g.residual_std_error - 0.02) < 0.006          # recovers the 2 % noise
+    assert abs(g.residual_std_error - 0.02) < 0.006          # recovers the 2% noise
     assert information_criteria(0.0, 10, 2)[0] == float("-inf")
 
 
@@ -47,7 +47,7 @@ def test_carreau_data_do_not_justify_the_yasuda_exponent() -> None:
     assert t["Sisko (λ → ∞)"].extra_parameters_justified and t["Power law"].extra_parameters_justified
 
 
-def test_power_law_data_are_recognised() -> None:
+def test_power_law_data_are_recognized() -> None:
     gd = np.geomspace(1.0, 1e3, 25)
     eta = 5.0 * gd ** (0.4 - 1.0) * (1 + 0.02 * np.random.default_rng(0).standard_normal(25))
     fit = fit_carreau_yasuda(gd, eta, log_polish=False)

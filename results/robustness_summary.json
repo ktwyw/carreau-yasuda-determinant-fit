@@ -2665,7 +2665,7 @@
      1.1815227412824119
     ]
    },
-   "optimised_ratio_window": [
+   "optimized_ratio_window": [
     1.127856956978032,
     1.1828535472976052
    ],
@@ -2679,7 +2679,7 @@
      false
     ]
    ],
-   "optimised_ratio_sisko": [
+   "optimized_ratio_sisko": [
     1.0897993542843598,
     1.182752771677426
    ],
@@ -2718,7 +2718,7 @@
      25.14358212207697
     ]
    },
-   "optimised_ratio_window": [
+   "optimized_ratio_window": [
     2.2816341216129423,
     25.645189059108613
    ],
@@ -2732,7 +2732,7 @@
      true
     ]
    ],
-   "optimised_ratio_sisko": [
+   "optimized_ratio_sisko": [
     2.282013045776563,
     115.86537952747484
    ],

@@ -70,7 +70,7 @@ if __name__ == '__main__':
         ei, e0, lam, a, n = pars
         alts.append([e0, ei, lam, a, n, Sv])
     res['sk_alt'] = np.array(alts)
-    # identifiability against window width, case A (1 % noise, realisation 0 of the synthetic design)
+    # identifiability against window width, case A (1% noise, realization 0 of the synthetic design)
     ratio, a, n = 1e-4, 1.2, 0.15
     for w in (2, 3, 4, 6):
         rng = np.random.default_rng([ord('A'), w, 10, 0])

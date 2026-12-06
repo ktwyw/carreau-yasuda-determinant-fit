@@ -2,9 +2,9 @@
 
 The lowest shear-rate points of the PS 285k flow curve are removed one at a
 time.  Each truncated set is fitted with the present method and the exact
-95 % profile intervals are computed; the lower end of the interval of the
+95% profile intervals are computed; the lower end of the interval of the
 time constant is also computed with a very wide upper bound on a.  For three truncations the envelope of
-all model curves inside the 95 % profile set is stored as well.
+all model curves inside the 95% profile set is stored as well.
 
 Writes results/truncation_summary.json and results/truncation_bands.npz.
 Neither file holds measured values: a truncation is identified by the number
@@ -28,7 +28,7 @@ PARAMS = ('eta0', 'lam', 'a', 'n', 'etainf')
 
 
 def fit_truncated(gd, eta):
-    """Fit without starting values and 95 % profile intervals of one (truncated) data set."""
+    """Fit without starting values and 95% profile intervals of one (truncated) data set."""
     R = cyfit.fit_cy(gd, eta, a_bounds=A_B, n_bounds=N_B)
     D, fw = R['D'], R['fit_w']
     thr = float(cyfit.thresholds(R['S_min'], D.m, 1))
@@ -53,7 +53,7 @@ def is_open(c, side):
 
 
 def band(R, row, gd_all, gg, nz=61):
-    """Envelope over gg of all model curves with S_w below the one-parameter 95 % threshold."""
+    """Envelope over gg of all model curves with S_w below the one-parameter 95% threshold."""
     D, ci = R['D'], row['profile95_exact']
 
     def end(w, side, default):

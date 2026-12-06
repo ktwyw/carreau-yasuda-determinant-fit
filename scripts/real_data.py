@@ -1,8 +1,8 @@
 """Real data: PS 285k melt and Skalak et al. (1981) blood.
 
-Fit without starting values, (a, n) map, exact profile intervals, linearised intervals,
+Fit without starting values, (a, n) map, exact profile intervals, linearized intervals,
 comparison with bounded LM-type fits and a Monte Carlo search, and the
-tube-flow band over the 95 % profile set.  Writes results/<tag>_summary.json
+tube-flow band over the 95% profile set.  Writes results/<tag>_summary.json
 and results/<tag>_maps.npz; the measured data themselves are not written to
 results/ (third-party data, see data/README.md).
 """
@@ -17,7 +17,7 @@ A_B, N_B = (0.3, 4.0), (0.0, 0.9)
 OUT = os.path.join(HERE, '..', 'results')
 
 
-def analyse(gd, eta, name, na=61, nn=91, nlam=241):
+def analyze(gd, eta, name, na=61, nn=91, nlam=241):
     R = cyfit.fit_cy(gd, eta, a_bounds=A_B, n_bounds=N_B, na=na, nn=nn, nlam=nlam, store_grid=True)
     t_def = min(cyfit.fit_cy(gd, eta, a_bounds=A_B, n_bounds=N_B)['t_total'] for _ in range(3))
     D, m, Smin = R['D'], R['D'].m, R['S_min']
@@ -179,7 +179,7 @@ def save(tag, R, S, Fb):
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for tag, tw in [('ps285k', np.geomspace(1e3, 1e7, 81)), ('skalak', np.geomspace(1e-3, 1e1, 81) * 1e3)]:
-        R, S = analyse(*load_data(tag), tag)
+        R, S = analyze(*load_data(tag), tag)
         S['comparison'] = compare(R, S)
         Fb = flow(R, S, stress_grid(R, S, tw))
         save(tag, R, S, Fb)

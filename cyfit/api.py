@@ -113,7 +113,7 @@ class CYFit:
         """Whether each finite end of the profile intervals moves when the search bounds are widened.
 
         True means that the end is set by the search bounds of the other parameters
-        (a twice as wide, n up to 0.999, lambda one decade wider), not by the data;
+        (lower bound of a halved and upper bound doubled, n up to 0.999, lam window one decade wider at each end), not by the data;
         open ends are reported as False.  ``intervals`` from profile_intervals(level)
         are reused if given.
         """
@@ -124,7 +124,7 @@ class CYFit:
         return {k: core.bound_dependence(self.data, k, fw, thr, iv[k], self.a_bounds, self.n_bounds) for k in iv}
 
     def wald_intervals(self, level: float = 0.95) -> dict:
-        """Linearised (Wald) intervals, for comparison with the profile intervals (nan where undefined)."""
+        """Linearized (Wald) intervals, for comparison with the profile intervals (nan where undefined)."""
         fw = {k: getattr(self, k) for k in PARAMS}
         try:
             _, _, ci, _ = core.wald_intervals(self.data, fw, level)
@@ -157,7 +157,7 @@ class CYFit:
             lines.append("  the lowest node of the map has no interior root: the power-law limit fits at least as well;\n"
                          "  treat eta0 and lambda as not identified")
         d = self.diagnostics
-        lines.append(f"  residuals: rms {100 * d.rms:.2f} %, max {100 * d.max_abs:.2f} %, runs {d.runs} "
+        lines.append(f"  residuals: rms {100 * d.rms:.2f}%, max {100 * d.max_abs:.2f}%, runs {d.runs} "
                      f"(expected {d.runs_expected:.1f}, p = {d.runs_p_value:.2g}), Durbin-Watson {d.durbin_watson:.2f}")
         if self.fit_log:
             fl = self.fit_log

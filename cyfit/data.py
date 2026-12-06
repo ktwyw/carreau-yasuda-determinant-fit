@@ -13,7 +13,7 @@ def synthetic_data(eta0: float = 1.0, etainf: float = 1e-3, lam: float = 1.0, a:
                    seed: int | None = 0) -> tuple[np.ndarray, np.ndarray]:
     """Log-spaced shear rates and viscosities with multiplicative Gaussian noise.
 
-    ``noise`` is the relative standard deviation (0.01 = 1 %).  The defaults give the
+    ``noise`` is the relative standard deviation (0.01 = 1%).  The defaults give the
     design of the synthetic study of the paper: 8 points per decade from gd_min.
     """
     if gd_min <= 0 or decades <= 0 or points_per_decade < 1:

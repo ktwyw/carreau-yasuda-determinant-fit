@@ -2,7 +2,7 @@
 
 Dimensionless units (eta0 = 1, lam = 1).  Three parameter sets, four shear-rate
 windows (lower end lam*gd = 0.1, widths 2, 3, 4, 6 decades, 8 points per decade),
-two multiplicative noise levels (1 %, 5 %), 100 seeded realisations each.
+two multiplicative noise levels (1%, 5%), 100 seeded realizations each.
 Writes results/synthetic.npz and results/synthetic_summary.json.
 """
 import os, sys, json, time
@@ -43,7 +43,7 @@ def one(job):
     t_tr = time.perf_counter() - t0     # one bounded trust-region fit, for the timing quoted in the paper
     S_rand = np.array([cyfit.lm_fit(D, cyfit.random_start(D, rng))[1] for _ in range(NSTART)])
     S_ref = min(S_ours, S_true, S_hand, S_rand.min())
-    # coverage of the true (a, n) by the 95 % joint region (p = 2)
+    # coverage of the true (a, n) by the 95% joint region (p = 2)
     nodeT = cyfit.node_profile(D, a, n)
     thr2 = cyfit.thresholds(S_ref, D.m, 2)
     S_at_true_params = cyfit.S_w_params(D, true)[0]

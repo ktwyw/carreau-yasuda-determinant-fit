@@ -6,11 +6,11 @@ Python and browser implementations of the method of
 
 which extends the determinant method of G. Mullineux for the Herschel–Bulkley model (*Appl. Math. Modelling* **32** (2008) 2538–2551, https://doi.org/10.1016/j.apm.2007.09.010) to the five-parameter Carreau–Yasuda model
 
-```
-eta(gd) = eta_inf + (eta0 - eta_inf) * [1 + (lam*gd)**a]**((n-1)/a)
-```
+$$\eta(\dot\gamma) = \eta_\infty + (\eta_0 - \eta_\infty)\left[1 + (\lambda\dot\gamma)^{a}\right]^{(n-1)/a}.$$
 
-Fitting this model to a flow curve is a five-parameter non-linear least-squares problem; gradient methods need starting values and stochastic searches need search intervals. Here the two viscosities enter linearly and are eliminated exactly (variable projection). At fixed exponents `(a, n)` the least-squares time constant `lam` is then a root of a 3×3 consistency determinant `F(lam)`, found by bisection without a starting value. `F` equals the derivative of the profiled residual times a Gram determinant, so its sign brackets the optimum, and a missing root identifies the power-law (Sisko) limit, in which `eta0` and `lam` are not determined separately. A grid over the two bounded exponents locates the minimum within the bounds (an independent brute-force search confirmed it to be the global one for the two real and 120 synthetic data sets of the paper) and gives the profiled residual at every node: the identifiability map, from which likelihood-based confidence regions follow. The only inputs are the data and bounds on `a` and `n`.
+In the code, $\eta_0$, $\eta_\infty$, $\lambda$ and $\dot\gamma$ are written `eta0`, `etainf`, `lam` and `gd`.
+
+Fitting this model to a flow curve is a five-parameter non-linear least-squares problem; gradient methods need starting values and stochastic searches need search intervals. Here the two viscosities enter linearly and are eliminated exactly (variable projection). At fixed exponents $(a, n)$ the least-squares time constant $\lambda$ is then a root of a 3×3 consistency determinant $F(\lambda)$, found by bisection without a starting value. $F$ equals the derivative of the profiled residual with respect to $\ln\lambda$ multiplied by a positive factor, so its sign brackets the optimum, and a missing root identifies the power-law (Sisko) limit, in which $\eta_0$ and $\lambda$ are not determined separately. A grid over the two bounded exponents locates the minimum within the bounds (an independent brute-force search confirmed it to be the global one for the two real and 120 synthetic data sets of the paper) and gives the profiled residual at every node: the identifiability map, from which likelihood-based confidence regions follow. The only inputs are the data and bounds on $a$ and $n$.
 
 Version 1.0.0 (release tag `v1.0.0`) is the code and data submitted with the paper in December 2026.
 
@@ -21,13 +21,13 @@ The fitting app needs no installation — it is a single HTML file that runs ent
 - **Live app:** https://ktwyw.github.io/carreau-yasuda-determinant-fit/web/carreau_yasuda_fit.html (served by GitHub Pages from this repository)
 - **Offline:** download [`web/carreau_yasuda_fit.html`](web/carreau_yasuda_fit.html) and open it in any browser.
 
-The app is set up for polymeric liquids: the synthetic defaults resemble a polymer melt, and the Paste panel has three built-in examples, a synthetic melt master curve (the default; the paper's polystyrene fit with 3 % noise), a synthetic polymer solution, and a blood-like curve with a narrow window that shows what happens when the data do not determine λ and a. Large viscosities are shown in scientific notation.
+The app is set up for polymeric liquids: the synthetic defaults resemble a polymer melt, and the Paste panel has three built-in examples, a synthetic melt master curve (the default; the paper's polystyrene fit with 3% noise), a synthetic polymer solution, and a blood-like curve with a narrow window that shows what happens when the data do not determine $\lambda$ and $a$. Large viscosities are shown in scientific notation.
 
-Generate synthetic data, or upload/paste a CSV of shear rate (1/s) and viscosity; the app returns the fit, the determinant `F(lam)` with its root, the profiled residual, the identifiability map over `(a, n)`, 95 % profile and linearised intervals, goodness-of-fit statistics, a comparison with simpler models, residual diagnostics (runs test, Durbin–Watson) and the band of the tube flow rate over the 95 % profile set. Results, the map and the data can be downloaded as CSV/JSON.
+Generate synthetic data, or upload/paste a CSV of shear rate (1/s) and viscosity; the app returns the fit, the determinant $F(\lambda)$ with its root, the profiled residual, the identifiability map over $(a, n)$, 95% profile and linearized intervals, goodness-of-fit statistics, a comparison with simpler models, residual diagnostics (runs test, Durbin–Watson) and the band of the tube flow rate over the 95% profile set. Results, the map and the data can be downloaded as CSV/JSON.
 
 ## Contents
 
-- `cyfit/core.py` — the method: elimination of the viscosities with the edge rule, the scaled determinant `F(lam)` and its identity, the grid and root search, the local refinement, exact one-parameter profile intervals, linearised intervals, the tube flow rate, and the comparison methods of the paper (bounded and unbounded Levenberg–Marquardt, a simplified Monte Carlo search).
+- `cyfit/core.py` — the method: elimination of the viscosities with the edge rule, the scaled determinant $F(\lambda)$ and its identity, the grid and root search, the local refinement, exact one-parameter profile intervals, linearized intervals, the tube flow rate, and the comparison methods of the paper (bounded and unbounded Levenberg–Marquardt, a simplified Monte Carlo search).
 - `cyfit/api.py` — `fit_carreau_yasuda`, which returns a result object with a summary, residual diagnostics, intervals and the map.
 - `cyfit/metrics.py` — goodness-of-fit statistics and the comparison with simpler models (Newtonian, power law, Sisko, Cross, Carreau).
 - `cyfit/data.py`, `cyfit/cli.py` — synthetic flow curves, a tolerant CSV reader, and command-line fitting of a CSV file.
@@ -56,12 +56,12 @@ from cyfit import fit_carreau_yasuda, synthetic_data
 gd, eta = synthetic_data(eta0=100, etainf=0.1, lam=1, a=2, n=0.3, gd_min=0.01, decades=5, noise=0.02, seed=1)
 fit = fit_carreau_yasuda(gd, eta)          # inputs: data and bounds on a and n (defaults [0.3, 4] and [0, 0.9])
 print(fit.summary())                       # parameters, flags at bounds, residual diagnostics, log-residual polish
-print(fit.gof.table())                     # goodness of fit: S_w, RMS error, R2 of log eta, AICc, BIC, Durbin-Watson
+print(fit.gof.table())                     # goodness of fit: S_w, RMS error, R2 of log10(eta), AICc, BIC, Durbin-Watson
 print(fit.compare_models().table())        # Newtonian, power law, Sisko, Cross, Carreau against the full fit
-print(fit.profile_intervals())             # exact 95 % profile intervals; None marks an open end
-print(fit.wald_intervals())                # linearised intervals, for comparison
+print(fit.profile_intervals())             # exact 95% profile intervals; None marks an open end
+print(fit.wald_intervals())                # linearized intervals, for comparison
 M = fit.identifiability_map()              # profiled residual over the (a, n) grid
-print(fit(gd[:3]), fit.flow_rate([1.0]))   # fitted viscosity; 4Q/(pi R^3) of tube flow at a wall stress
+print(fit(gd[:3]), fit.flow_rate([1.0]))   # fitted viscosity; 4Q/(pi R^3) of tube flow at a wall shear stress
 ```
 
 The CSV reader accepts an optional header row; comma, semicolon, tab or space delimiters; and decimal commas. Columns are picked by header name (`--rate-col`, `--visc-col`) or default to the first two numeric columns.
@@ -70,19 +70,19 @@ The CSV reader accepts an optional header row; comma, semicolon, tab or space de
 
 | Topic | Here | Result |
 |---|---|---|
-| the method on a polymer melt | `figures/fig1_method_ps285k` | polystyrene melt (PS 285k): fit `eta0 = 3.921e8 Pa·s`, `eta_inf = 37013 Pa·s`, `lam = 4039 s`, `a = 1.194`, `n = 0.1434`; the root of `F` is the minimum of the profiled residual |
-| identifiability maps | `figures/fig2_maps` | identifiability maps: one well-defined minimum for the melt; a valley across the whole box for the blood data of Skalak et al. |
+| the method on a polymer melt | `figures/fig1_method_ps285k` | polystyrene melt (PS 285k): $\eta_0 = 3.921\times10^{8}$ Pa·s, $\eta_\infty = 37013$ Pa·s, $\lambda = 4039$ s, $a = 1.194$, $n = 0.1434$; the root of $F$ is the minimum of the profiled residual |
+| identifiability maps | `figures/fig2_maps` | one well-defined minimum for the melt; a valley across the whole box for the blood data of Skalak et al. |
 | residuals | `figures/fig3_residuals` | relative residuals: correlated along the melt's master curve (9 runs against 30 expected), uncorrelated for the blood data; Monte Carlo fits whose box excludes the optimum |
-| truncation test | `figures/fig4_truncation`, `scripts/truncation_study.py` | which measurements are missing: when the lowest shear-rate points of the melt data are removed, the band of curves allowed at 95 % opens where the data stop; the intervals of `eta0` and `lam` open once the data begin at about 7 times `1/lam`, and they contain the full-data values at every step |
-| blood data, table of intervals | `figures/fig5_blood`, `scripts/make_numbers.py` | blood: the best published fit is reproduced; only `eta_inf` is determined, `lam` has only a lower bound, `a` is not determined; a slice understates the uncertainty |
-| synthetic study | `figures/fig6_synthetic` | 2400 synthetic data sets: the method always reached the lowest residual found; identifiability against the width of the measured window; coverage of the 95 % regions |
-| tube flow rate | `figures/fig7_flow` | tube flow rate: ratio of largest to smallest flow rate over the 95 % profile set; for the blood data at least 25 one decade below the lowest measured shear rate |
+| truncation test | `figures/fig4_truncation`, `scripts/truncation_study.py` | which measurements are missing: when the lowest shear-rate points of the melt data are removed, the band of curves allowed at 95% opens where the data stop; the intervals of $\eta_0$ and $\lambda$ are open above once the data begin at $\dot\gamma_{\min}\lambda \approx 6.7$, and they contain the full-data values at every step |
+| blood data, table of intervals | `figures/fig5_blood`, `scripts/make_numbers.py` | the best published fit is reproduced; only $\eta_\infty$ is determined, $\lambda$ has only a lower bound, $a$ is not determined; a slice understates the uncertainty |
+| synthetic study | `figures/fig6_synthetic` | 2400 synthetic data sets: the method always reached the lowest residual found; identifiability against the width of the measured window; coverage of the 95% regions |
+| tube flow rate | `figures/fig7_flow` | ratio of the largest to the smallest flow rate at the same wall shear stress over the 95% profile set; for the blood data at least 25 one decade below the lowest measured shear rate |
 | Monte Carlo comparison | `scripts/real_data.py` | Monte Carlo search with different boxes: residuals 25–46 times the minimum when the box excludes the optimum, with a coefficient of determination still close to one |
-| robustness checks | `scripts/robustness_checks.py` | brute-force search confirms the minimum (2 real, 120 synthetic data sets); unbounded Levenberg–Marquardt fails from `curve_fit`'s default start on the synthetic data; block bootstrap widens the melt intervals 1.5–2.0-fold (blocks of 4, 6, 8); profile intervals of all five parameters cover the truth in 87–100 % of synthetic realisations; 400 blood-like data sets that begin at or beyond the onset of shear thinning (truncated windows); map values at nodes without a root against the Sisko limit |
+| robustness checks | `scripts/robustness_checks.py` | brute-force search confirms the minimum (2 real, 120 synthetic data sets); unbounded Levenberg–Marquardt fails from `curve_fit`'s default start on the synthetic data; block bootstrap widens the melt intervals 1.5–2.0-fold (blocks of 4, 6 and 8 residuals); profile intervals of all five parameters cover the truth in 87–100% of synthetic realizations; 400 blood-like data sets that begin at or beyond the onset of shear thinning (truncated windows); map values at nodes without a root against the Sisko limit |
 
 Blood is included as a case in which the data do not support the full model, not as an endorsement of the Carreau–Yasuda model for blood: blood is also viscoelastic and thixotropic, and a viscosity function alone is not generally accepted as a description of its rheology (Beris et al., Soft Matter 17 (2021) 10591, https://doi.org/10.1039/D1SM01212F).
 
-A one-panel summary of the method is `figures/graphical_abstract`. On exact synthetic data the method recovers the parameters to 1e-6 relative; on noisy data it reaches the same minimum as bounded least squares started from the true parameters (`tests/test_core.py`).
+A one-panel summary of the method is `figures/graphical_abstract`. On exact synthetic data the method recovers the parameters to $10^{-6}$ relative; on noisy data it reaches the same minimum as bounded least squares started from the true parameters (`tests/test_core.py`).
 
 Reproduce everything (about 20 min on 4 cores), or each stage separately:
 
@@ -100,17 +100,19 @@ python scripts/graphical_abstract.py      # figures/graphical_abstract
 
 ## Goodness of fit
 
-Both implementations report the same statistics for the fitted curve (`fit.gof` in Python, the "Goodness of fit" block in the app, the CLI and both JSON exports). With $m$ points, $p = 5$ parameters and relative residuals $r_i = \eta_{\text{fit}}(\dot\gamma_i)/\eta_i - 1$:
+Both implementations report the same statistics for the fitted curve (`fit.gof` in Python, the "Goodness of fit" block in the app, the CLI and both JSON exports). With $m$ data points, $k$ model parameters ($k = 5$ for the Carreau–Yasuda model) and relative residuals $r_i = \eta(\dot\gamma_i)/\eta_i - 1$, where $\eta(\dot\gamma_i)$ is the fitted and $\eta_i$ the measured viscosity:
 
 | Statistic | Definition | How to read it |
 |---|---|---|
-| $S_{\rm w}$ | $\sum r_i^2$ | the quantity the fit minimises |
+| $S_{\rm w}$ | $\sum_i r_i^2$ | the quantity the fit minimizes |
 | $E$ (RMS relative error) | $\sqrt{S_{\rm w}/m}$ | typical relative deviation of the curve from the data |
-| $s$ | $\sqrt{S_{\rm w}/(m-p)}$ | estimate of the relative measurement noise, if the model is adequate |
-| mean and largest $\lvert r\rvert$ | | outliers show up in the largest value |
-| $R^2$ of $\log\eta$, adjusted | $1 - S_{\log}/\sum(\log\eta_i-\overline{\log\eta})^2$ | close to 1 for any smooth monotone curve: necessary, not sufficient (the paper shows wrong fits with $R^2 > 0.99$) |
-| AIC, AICc, BIC | $m\ln(S_{\rm w}/m) + 2p$, small-sample correction, $m\ln(S_{\rm w}/m) + p\ln m$ | only differences between models fitted to the *same* data mean anything |
-| Durbin–Watson, runs test, lag-one autocorrelation | $\sum(r_i-r_{i-1})^2/S_{\rm w}$; number of runs of equal sign | 2 and a p-value above 0.05 for independent residuals; correlated residuals mean that the confidence intervals are too narrow |
+| $s$ (residual standard error) | $\sqrt{S_{\rm w}/(m-k)}$ | estimate of the relative measurement noise, if the model is adequate |
+| mean and largest $\lvert r_i\rvert$ | | outliers show up in the largest value |
+| $R^2$ of $\log_{10}\eta$ | $1 - S_{\log}\big/\sum_i(\log_{10}\eta_i-\overline{\log_{10}\eta})^2$, with $S_{\log} = \sum_i[\log_{10}(\eta(\dot\gamma_i)/\eta_i)]^2$ | close to 1 for any smooth monotone curve: necessary, not sufficient (the paper shows wrong fits with $R^2 > 0.99$) |
+| adjusted $R^2$ | $1 - (1-R^2)(m-1)/(m-k)$ | as $R^2$, with a penalty for the number of parameters |
+| AIC, AICc, BIC | $m\ln(S_{\rm w}/m) + 2k$; AIC $+\,2k(k+1)/(m-k-1)$; $m\ln(S_{\rm w}/m) + k\ln m$ | only differences between models fitted to the *same* data mean anything |
+| Durbin–Watson statistic | $\sum_{i\ge2}(r_i-r_{i-1})^2/S_{\rm w}$ | close to 2 for independent residuals; well below 2 when residuals of the same sign come in runs |
+| runs test, lag-one autocorrelation | number of runs of equal sign against the number expected for independent errors | a runs-test p-value below 0.05 means correlated residuals, and then the confidence intervals are too narrow |
 
 None of these numbers says whether the parameters are *determined*: a fit can be excellent and still leave $\eta_0$ and $\lambda$ open. That is what the identifiability map and the profile intervals are for.
 
@@ -118,19 +120,19 @@ None of these numbers says whether the parameters are *determined*: a fit can be
 
 The Carreau–Yasuda model contains simpler models as special cases or limits. `fit.compare_models()` (Python), the "Simpler models" table (app) and the CLI fit all of them on the same relative residuals, without starting values, and test each against the full fit with the extra-sum-of-squares F-test,
 
-$$F = \frac{(S_{\text{reduced}} - S_{\text{full}})/(p_{\text{full}} - p_{\text{reduced}})}{S_{\text{full}}/(m - p_{\text{full}})},$$
+$$F_{\rm test} = \frac{(S_{\rm reduced} - S_{\rm full})/(k_{\rm full} - k_{\rm reduced})}{S_{\rm full}/(m - k_{\rm full})},$$
 
-together with AICc and BIC:
+where $S$ is the minimized $S_{\rm w}$ of each model and $k$ its number of parameters, together with AICc and BIC:
 
 | Model | Parameters | Relation to Carreau–Yasuda |
 |---|---|---|
 | Newtonian | $\eta_0$ | $\lambda \to 0$ |
-| Power law | $K, n$ | $\lambda \to \infty$, $\eta_\infty = 0$ |
-| Sisko | $\eta_\infty, K, n$ | $\lambda \to \infty$ |
+| Power law | $K, n$ | $\lambda \to \infty$ at fixed $K = (\eta_0-\eta_\infty)\lambda^{n-1}$, with $\eta_\infty = 0$ |
+| Sisko | $\eta_\infty, K, n$ | $\lambda \to \infty$ at fixed $K = (\eta_0-\eta_\infty)\lambda^{n-1}$ |
 | Cross | $\eta_0, \eta_\infty, \lambda, n$ | $a = 1 - n$ |
 | Carreau | $\eta_0, \eta_\infty, \lambda, n$ | $a = 2$ |
 
-A p-value above 0.05 means that the data do not justify the extra parameters. For the polystyrene melt of the paper both four-parameter models are rejected (p = 2e-5 and 8e-8), so the Yasuda exponent is needed. For the blood data none of the Sisko, Cross and Carreau models is rejected (p = 0.55, 0.44, 0.94) and the Sisko model has the lowest AICc: the data do not support a zero-shear plateau, in agreement with the open profile intervals. The F-test is approximate here, because the Sisko model is a limit of the family and a fit with a parameter at a bound has fewer effective parameters than five. `tests/test_metrics.py` checks that Carreau data do not justify the Yasuda exponent and that power-law data are recognised.
+In these limits the power-law and Sisko models are $\eta = K\dot\gamma^{\,n-1}$ and $\eta = \eta_\infty + K\dot\gamma^{\,n-1}$. A p-value above 0.05 means that the data do not justify the extra parameters. For the polystyrene melt of the paper both four-parameter models are rejected ($p = 2\times10^{-5}$ and $8\times10^{-8}$), so the Yasuda exponent is needed. For the blood data none of the Sisko, Cross and Carreau models is rejected ($p = 0.55$, $0.44$, $0.94$) and the Sisko model has the lowest AICc: the data do not support a zero-shear plateau, in agreement with the open profile intervals. The F-test is approximate here, because the Sisko model is a limit of the family and a fit with a parameter at a bound has fewer effective parameters than five. `tests/test_metrics.py` checks that Carreau data do not justify the Yasuda exponent and that power-law data are recognized.
 
 ```
 python -m cyfit.cli my_flow_curve.csv          # fit, goodness of fit and the table of simpler models
@@ -138,16 +140,16 @@ python -m cyfit.cli my_flow_curve.csv          # fit, goodness of fit and the ta
 
 ## Implementation notes
 
-- **Objective.** Relative least squares, `S_w = sum (eta_model/eta_i - 1)^2`, which is quadratic in the two viscosities; a local polish on the log residuals is optional (`fit.fit_log`).
-- **Edge rule.** If the unconstrained solution has `eta_inf < 0` or `Delta < 0`, the constrained minimum lies on an edge, which is a one-parameter linear problem; on the edge `eta_inf = 0` the determinant becomes the 2×2 `F0`, which has the same sign as the slope of the profiled residual.
-- **Flags.** A fitted `lam`, `a` or `n` at a search bound, and a map whose lowest node has no interior root (`fit.no_interior_root`), mean that the data do not determine the parameter: treat it as not identified. At nodes without an interior root the map holds the value at the upper end of the `lam` window, an upper bound of the infimum over larger `lam`.
-- **Grid and window.** `a` is log-spaced and `n` uniform within their bounds (default 41 × 46); `lam` is scanned over 161 values from `1e-2/gd_max` to `1e2/gd_min`, and the sign change of `F` next to the grid minimum is refined by bisection. A node whose minimum lies at an end of the window has no interior root and is labelled, not reported as a value. Coarser and finer grids and wider windows give the same minimum for the data of the paper.
-- **Refinement.** A bounded trust-region step on `(ln lam, ln a, n)`, with the viscosities eliminated at every evaluation, is started from each of the lowest local minima of the map among the nodes with an interior root (at most five, `n_refine`), and the lowest result is kept, so that a second basin of nearly equal depth is not missed.
-- **Intervals.** Confidence sets use the likelihood-ratio bound `S <= S_min [1 + p/(m-5) F_0.95(p, m-5)]`: `p = 2` for the joint `(a, n)` region, `p = 1` for one-parameter profile intervals, which are computed by continuation from the optimum, comparing the continuation start with a coarse-grid start at every step and during the bisection on the crossing. An end is reported as open if the profile stays below the bound up to a search limit, and marked as set by the search bounds (†) if it moves by more than 0.1 % when the bounds are widened (`a` twice as wide, `n` up to 0.999, `lambda` one decade wider; `fit.bound_dependence()`). The intervals assume independent errors; check the residuals.
-- **Flow rate.** `4Q/(pi R^3)` follows from `Q = (pi R^3 / tau_w^3) int_0^tau_w tau^2 gd(tau) dtau` by quadrature in the shear-rate variable; where a wall stress lies outside the stresses reached on the shear-rate grid, the grid is widened, and an error is raised if the flow curve never reaches it (a stress plateau), so that the interpolation is never clamped silently. The band is the range over parameter sets sampled from the 95 % profile set on a grid, an inner estimate of the range.
-- **Numerics.** The shape function `[1 + (lam gd)^a]^((n-1)/a)` and its derivative are evaluated in log space, so that large arguments cannot overflow; the residual is kept non-negative where the closed form rounds below zero; the log-residual polish is parametrised by `eta_inf >= 0` and `eta0 - eta_inf >= 0`; input data are checked (finite, positive, equal lengths, at least six points).
-- **Platform.** The archived results were computed with Python 3.10, NumPy 2.2.6 and SciPy 1.15.3. All results of the present method reproduce on other versions to about 1e-7 relative. The success rates of the unbounded Levenberg–Marquardt baseline (`robustness_checks.py`, part `baseline`) do not: MINPACK runs from poor starts are sensitive to the SciPy version (for the polystyrene data, 24 % of random starts reach the minimum with SciPy 1.15.3 and 79 % with SciPy 1.18.1). The baseline codes the model as a user would for `curve_fit`; the same runs with overflow-safe evaluation of the model are stored under `baseline.overflow_safe`, and the whole baseline repeated with SciPy 1.18.1 in `results/robustness_baseline_scipy-1.18.1.json` (`ROBUSTNESS_FILE=... python scripts/robustness_checks.py baseline`). The paper quotes both versions.
-- **Browser app.** The app implements the same arithmetic in JavaScript (elimination with the edge rule, determinant, bisection, refinement, profile intervals, linearised intervals, flow band). It reproduces the Python fits, profile intervals and † marks of the paper's data to about 1e-6 relative (`tests/test_web.py`).
+- **Objective.** Relative least squares, $S_{\rm w} = \sum_i[\eta(\dot\gamma_i)/\eta_i - 1]^2$, which is quadratic in $\eta_\infty$ and $\Delta\eta = \eta_0 - \eta_\infty$; a local polish on the residuals of $\log_{10}\eta$ ($S_{\log}$) is optional (`fit.fit_log`).
+- **Edge rule.** If the unconstrained solution has $\eta_\infty < 0$ or $\Delta\eta < 0$, the constrained minimum lies on an edge, which is a one-parameter linear problem. On the edge $\eta_\infty = 0$ the determinant becomes the 2×2 determinant $F_0$, which has the same sign as the slope of the profiled residual; on the edge $\Delta\eta = 0$ the model is Newtonian, the residual does not depend on $\lambda$, and $F$ is set to zero.
+- **Flags.** A fitted $\lambda$, $a$ or $n$ at a search bound, and a map whose lowest node has no interior root (`fit.no_interior_root`), mean that the data do not determine the parameter: treat it as not identified. At nodes without an interior root the map holds the value at the upper end of the $\lambda$ window, an upper bound of the infimum over larger $\lambda$.
+- **Grid and window.** $a$ is log-spaced and $n$ uniform within their bounds (default 41 × 46 nodes); $\lambda$ is scanned over 161 log-spaced values in the window $10^{-2}/\dot\gamma_{\max} \le \lambda \le 10^{2}/\dot\gamma_{\min}$, and the sign change of $F$ next to the grid minimum is refined by bisection. A node whose minimum lies at an end of the window has no interior root and is labeled, not reported as a value. Coarser and finer grids and wider windows give the same minimum for the data of the paper.
+- **Refinement.** A bounded trust-region step on $(\ln\lambda, \ln a, n)$, with the viscosities eliminated at every evaluation, is started from each of the lowest local minima of the map among the nodes with an interior root (at most five, `n_refine`), and the lowest result is kept, so that a second basin of nearly equal depth is not missed.
+- **Intervals.** Confidence sets use the likelihood-ratio bound $S_{\rm p} \le S_{\min}\left[1 + \frac{p}{m-5}\,f_{0.95}(p, m-5)\right]$, where $S_{\rm p}$ is the residual minimized over the parameters not held fixed, $S_{\min}$ its overall minimum and $f_{0.95}$ the 95% quantile of the Fisher distribution: $p = 2$ for the joint $(a, n)$ region, $p = 1$ for one-parameter profile intervals. The profile intervals are computed by continuation from the optimum, comparing the continuation start with a coarse-grid start at every step and during the bisection on the crossing. An end is reported as open if the profile stays below the bound up to a search limit, and marked as set by the search bounds (†) if it moves by more than 0.1% when the bounds are widened (lower bound of $a$ halved and upper bound doubled, upper bound of $n$ raised to 0.999, $\lambda$ window one decade wider at each end; `fit.bound_dependence()`). The intervals assume independent errors; check the residuals.
+- **Flow rate.** The apparent wall shear rate $4Q/(\pi R^3)$ follows from $Q = (\pi R^3/\sigma_{\rm w}^3)\int_0^{\sigma_{\rm w}} \sigma^2\,\dot\gamma(\sigma)\,\mathrm d\sigma$, with $\sigma_{\rm w}$ the wall shear stress and $\dot\gamma(\sigma)$ the inverse of the flow curve $\sigma = \eta(\dot\gamma)\dot\gamma$, by quadrature in the shear-rate variable; where a wall shear stress lies outside the stresses reached on the shear-rate grid, the grid is widened, and an error is raised if the flow curve never reaches it (a stress plateau), so that the interpolation is never clamped silently. The band is the range over parameter sets sampled from the 95% profile set on a grid, an inner estimate of the range.
+- **Numerics.** The shape function $[1 + (\lambda\dot\gamma)^a]^{(n-1)/a}$ and its derivative are evaluated in log space, so that large arguments cannot overflow; the residual is kept non-negative where the closed form rounds below zero; the log-residual polish is parametrized so that $\eta_\infty \ge 0$ and $\eta_0 - \eta_\infty \ge 0$; input data are checked (finite, positive, equal lengths, at least six points).
+- **Platform.** The archived results were computed with Python 3.10, NumPy 2.2.6 and SciPy 1.15.3. All results of the present method reproduce on other versions to about $10^{-7}$ relative. The success rates of the unbounded Levenberg–Marquardt baseline (`robustness_checks.py`, part `baseline`) do not: MINPACK runs from poor starts are sensitive to the SciPy version (for the polystyrene data, 24% of random starts reach the minimum with SciPy 1.15.3 and 79% with SciPy 1.18.1). The baseline codes the model as a user would for `curve_fit`; the same runs with overflow-safe evaluation of the model are stored under `baseline.overflow_safe`, and the whole baseline repeated with SciPy 1.18.1 in `results/robustness_baseline_scipy-1.18.1.json` (`ROBUSTNESS_FILE=... python scripts/robustness_checks.py baseline`). The paper quotes both versions.
+- **Browser app.** The app implements the same arithmetic in JavaScript (elimination with the edge rule, determinant, bisection, refinement, profile intervals, linearized intervals, flow band). It reproduces the Python fits, profile intervals and † marks of the paper's data to about $10^{-6}$ relative (`tests/test_web.py`).
 
 ## Citing
 
