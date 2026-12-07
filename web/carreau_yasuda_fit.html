@@ -433,7 +433,7 @@ math { font-size: 1em; }
     <li>Confidence sets use the likelihood-ratio bound S<sub>p</sub> ≤ S<sub>min</sub>[1 + p/(m − 5) f<sub>0.95</sub>(p, m − 5)], with f<sub>0.95</sub> the 95% quantile of the Fisher distribution: p = 2 for the joint (a, n) region, p = 1 for the profile intervals, which are computed by continuation from the optimum.</li>
   </ol>
   <p>The Python package in the <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">GitHub repository</a> implements the same method and reproduces the paper's results; this page gives the same fit and intervals to within about 1 part in 10⁶. The flow-rate band samples parameter sets from the 95% profile set on a grid, so it is an inner estimate of the range.</p>
-  <p>Method: Y. Wang, “Fitting the Carreau–Yasuda model without starting values and identifying the measurements that are missing”, submitted to the <i>Journal of Rheology</i> (2026), which extends <a href="https://doi.org/10.1016/j.apm.2007.09.010">G. Mullineux, Appl. Math. Modelling 32 (2008) 2538–2551</a>. App and code: version 1.0.2, MIT license, <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">github.com/ktwyw/carreau-yasuda-determinant-fit</a>. Contact: Yanwei Wang, Nazarbayev University, yanwei.wang@nu.edu.kz.</p>
+  <p>Method: Y. Wang, “Fitting the Carreau–Yasuda model without starting values and identifying the measurements that are missing”, submitted to the <i>Journal of Rheology</i> (2026), which extends <a href="https://doi.org/10.1016/j.apm.2007.09.010">G. Mullineux, Appl. Math. Modelling 32 (2008) 2538–2551</a>. App and code: version 1.0.3, MIT license, <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">github.com/ktwyw/carreau-yasuda-determinant-fit</a>. Contact: Yanwei Wang, Nazarbayev University, yanwei.wang@nu.edu.kz.</p>
 </footer>
 
 <script>
@@ -767,14 +767,21 @@ const CY = (() => {
     for (const sgn of [-1, 1]) {
       if (onBound && sgn < 0) { res[sgn] = 0; continue; }
       let th = thFromFit(R, which), u = logscale ? Math.log(v0) : v0, prevu = u, h = logscale ? 0.01 : 0.001;
+      let uLim;
+      if (which === "a") uLim = Math.log(sgn < 0 ? B.aB[0] : B.aB[1]);
+      else if (which === "n") uLim = sgn < 0 ? B.nB[0] : B.nB[1];
+      else if (which === "lam") uLim = sgn < 0 ? lw[0] : lw[1];
+      else if (which === "etainf" && sgn > 0) uLim = Math.log(10 * etaMax);
+      else uLim = Math.log(v0) + sgn * Math.log(1e6);
       let found = null;
       for (let k = 0; k < 400; k++) {
-        const un = u + sgn * h, v = logscale ? Math.exp(un) : un;
-        if (which === "a" && !(v >= B.aB[0] && v <= B.aB[1])) break;
-        if (which === "n" && !(v >= B.nB[0] && v <= B.nB[1])) break;
-        if (which === "lam" && !(Math.log(v) >= lw[0] && Math.log(v) <= lw[1])) break;
-        if (which === "etainf" && sgn > 0 && v > 10 * etaMax) break;
-        if ((which === "eta0" || (which === "etainf" && sgn < 0)) && Math.abs(un - Math.log(v0)) > Math.log(1e6)) break;
+        let un = u + sgn * h;
+        const atLimit = (sgn < 0 && un <= uLim) || (sgn > 0 && un >= uLim);
+        if (atLimit) {
+          if ((sgn < 0 && u <= uLim + 1e-12) || (sgn > 0 && u >= uLim - 1e-12)) break;
+          un = uLim;
+        }
+        const v = logscale ? Math.exp(un) : un;
         const pv = profileValueGlobal(R, which, v, th, B);
         if (pv.S > thr) {
           // bisection on the crossing, with the same (continuation + grid start) evaluation
@@ -787,6 +794,7 @@ const CY = (() => {
           break;
         }
         inside.push(pv.p);
+        if (atLimit) break;
         prevu = un; u = un; th = pv.th;
         h = Math.min(h * 1.25, logscale ? 0.2 : 0.02);
       }
@@ -1127,6 +1135,7 @@ function runFit(gdRaw, etaRaw, source) {
   const data = pairs.filter(p => p[0] > 0 && p[1] > 0).sort((a, b) => a[0] - b[0]);
   const gd = data.map(p => p[0]), eta = data.map(p => p[1]);
   if (gd.length < 6) { setMsg("fit-msg", "At least six points with positive shear rate and viscosity are needed (five parameters and one degree of freedom).", true); return; }
+  if (new Set(gd).size < 5) { setMsg("fit-msg", "At least five distinct shear rates are needed to fit five parameters.", true); return; }
   let opt; try { opt = settings(); } catch (e) { setMsg("fit-msg", e.message, true); return; }
   setMsg("fit-msg", "Fitting…", false);
   const myJob = ++job;
@@ -1183,6 +1192,9 @@ function showResult() {
     if (open.length) flags.push(`The data do not bound ${open.join(", ")} on at least one side (open profile interval).`);
     const lim = ["eta0", "etainf", "lam", "a", "n"].filter(k => (iv[k].loLimited && iv[k].lo !== null) || (iv[k].hiLimited && iv[k].hi !== null)).map(k => ({ eta0: "η₀", etainf: "η∞", lam: "λ", a: "a", n: "n" })[k]);
     if (lim.length) flags.push(`An interval end of ${lim.join(", ")} is set by the search bounds of another parameter (†), not by the data.`);
+    if ((iv.lam.hi === null || iv.lam.hiLimited) && iv.lam.lo !== null && iv.lam.lo > 0) {
+      flags.push(`The data bound λ only from below (λ ≥ ${end(iv.lam.lo, iv.lam.loLimited)} s); the transition lies at or below shear rate ≈ ${fmt(1 / iv.lam.lo, 3)} s⁻¹, so measurements below this rate are needed to determine η₀ and λ.`);
+    }
   }
   if (isFinite(diag.runsP) && diag.runsP < 0.01) flags.push(`The residuals are correlated along the flow curve (runs test p = ${diag.runsP.toExponential(1)}), so the intervals are likely too narrow.`);
   $("flags").textContent = flags.join(" ");
@@ -1250,11 +1262,13 @@ function svgChart(el, o) {
   const fy = ys === "log" ? Math.log10 : ys === "symlog" ? (v => Math.sign(v) * Math.log10(1 + Math.abs(v) / c)) : (v => v);
   const fx = o.xLog ? Math.log10 : (v => v);
   const all = o.series.flatMap(s => s.data).filter(p => isFinite(fx(p.x)) && isFinite(fy(p.y)));
+  if (!all.length) { el.innerHTML = ""; return; }
   let x0 = o.xMin ?? Math.min(...all.map(p => p.x)), x1 = o.xMax ?? Math.max(...all.map(p => p.x));
   let Y0 = o.yMin !== undefined ? fy(o.yMin) : Math.min(...all.map(p => fy(p.y))), Y1 = o.yMax !== undefined ? fy(o.yMax) : Math.max(...all.map(p => fy(p.y)));
   if (Y1 === Y0) { Y1 += 1; Y0 -= 1; }
   const pad = 0.06 * (Y1 - Y0); if (o.yMin === undefined) Y0 -= pad; if (o.yMax === undefined) Y1 += pad;
-  const X0 = fx(x0), X1 = fx(x1);
+  let X0 = fx(x0), X1 = fx(x1);
+  if (X1 === X0) { X0 -= 1; X1 += 1; if (o.xLog) { x0 = Math.pow(10, X0); x1 = Math.pow(10, X1); } else { x0 = X0; x1 = X1; } }
   const sx = v => ml + pw * (fx(v) - X0) / (X1 - X0), sy = v => mt + ph * (1 - (fy(v) - Y0) / (Y1 - Y0));
   const ns = "http://www.w3.org/2000/svg", mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
   const svg = mk("svg", { viewBox: `0 0 ${W} ${H}` }); el.innerHTML = ""; el.appendChild(svg);
@@ -1406,12 +1420,14 @@ $("btn-dl-map").addEventListener("click", () => {
 $("btn-dl-json").addEventListener("click", () => {
   if (!current) return; const { R, diag, iv, wald, source, band } = current;
   saveFile("carreau_yasuda_fit.json", JSON.stringify({
-    software: "carreau_yasuda_fit.html 1.0.2, https://github.com/ktwyw/carreau-yasuda-determinant-fit",
+    software: "carreau_yasuda_fit.html 1.0.3, https://github.com/ktwyw/carreau-yasuda-determinant-fit",
     method: "consistency-determinant fit without starting values of the Carreau-Yasuda model (relative least squares)", source,
     eta0: R.eta0, eta_inf: R.etainf, lambda_s: R.lam, a: R.a, n: R.n, S_w: R.S, points: R.D.m,
     a_bounds: R.aBounds, n_bounds: R.nBounds, grid: R.grid, at_bound: R.atBound, eta_inf_constraint_active: R.etaInfActive,
     best_node_has_no_interior_root: R.best.noInteriorRoot,
     profile_intervals_95: iv ? Object.fromEntries(Object.entries(iv).map(([k, v]) => [k, [v.lo, v.hi]])) : null,
+    profile_ends_set_by_search_bounds: iv ? Object.fromEntries(Object.entries(iv).map(([k, v]) => [k, [v.loLimited, v.hiLimited]])) : null,
+    shear_rate_needed_below: (iv && (iv.lam.hi === null || iv.lam.hiLimited) && iv.lam.lo !== null && iv.lam.lo > 0) ? 1 / iv.lam.lo : null,
     linearized_intervals_95: wald,
     diagnostics: { rms: diag.rms, max_abs: diag.maxAbs, runs: diag.runs, runs_expected: diag.runsExpected, runs_p_value: diag.runsP, lag1_autocorrelation: diag.lag1, durbin_watson: diag.dw, residuals: Array.from(diag.residuals) },
     goodness_of_fit: current.gof ? { S_w: current.gof.S, rms_relative: current.gof.rms, residual_std_error: current.gof.s, mean_abs_relative: current.gof.mae,

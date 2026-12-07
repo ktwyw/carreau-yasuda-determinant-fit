@@ -92,3 +92,20 @@ console.log(JSON.stringify({{Smin: R.Smin, finite: Z.every(Number.isFinite)}}));
 """, encoding="utf-8")
     out = json.loads(subprocess.run(["node", str(script)], capture_output=True, text=True, check=True).stdout)
     assert out["Smin"] > 0 and out["finite"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is not installed")
+def test_javascript_profile_boundary_clamping_matches_python(tmp_path: Path) -> None:
+    gd, eta = synthetic_data(eta0=100.0, etainf=0.1, lam=1.0, a=2.85, n=0.3, gd_min=0.05, decades=4.0,
+                             points_per_decade=6, noise=0.04, seed=7)
+    script = tmp_path / "bound.js"
+    script.write_text(_core() + f"""
+const R = CY.fit({json.dumps(gd.tolist())}, {json.dumps(eta.tolist())});
+const iv = CY.profileInterval(R, "a");
+console.log(JSON.stringify({{a: R.a, lo: iv.lo, hi: iv.hi}}));
+""", encoding="utf-8")
+    out = json.loads(subprocess.run(["node", str(script)], capture_output=True, text=True, check=True).stdout)
+    fit = fit_carreau_yasuda(gd, eta, log_polish=False)
+    lo, hi = fit.profile_intervals(which=("a",))["a"]
+    assert out["hi"] is not None and hi is not None
+    assert abs(out["hi"] - hi) < 1e-4 and abs(out["lo"] - lo) < 1e-4

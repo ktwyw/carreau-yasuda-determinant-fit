@@ -12,7 +12,7 @@ In the code, $\eta_0$, $\eta_\infty$, $\lambda$ and $\dot\gamma$ are written `et
 
 Fitting this model to a flow curve is a five-parameter non-linear least-squares problem; gradient methods need starting values and stochastic searches need search intervals. Here the two viscosities enter linearly and are eliminated exactly (variable projection). At fixed exponents $(a, n)$ the least-squares time constant $\lambda$ is then a root of a 3×3 consistency determinant $F(\lambda)$, found by bisection without a starting value. $F$ equals the derivative of the profiled residual with respect to $\ln\lambda$ multiplied by a positive factor, so its sign brackets the optimum, and a missing root identifies the power-law (Sisko) limit, in which $\eta_0$ and $\lambda$ are not determined separately. A grid over the two bounded exponents locates the minimum within the bounds (an independent brute-force search confirmed it to be the global one for the two real and 120 synthetic data sets of the paper) and gives the profiled residual at every node: the identifiability map, from which likelihood-based confidence regions follow. The only inputs are the data and bounds on $a$ and $n$.
 
-Version 1.0.0 (release tag `v1.0.0`) is the code and data submitted with the paper in December 2026. Versions 1.0.1 and 1.0.2 correct the $\eta_\infty$ interval of fits that lie on or near the constraint $\eta_\infty = 0$, the display of noise-free data in the app and some input checks (see [Changes](#changes)); no result of the paper changes.
+Version 1.0.0 (release tag `v1.0.0`) is the code and data submitted with the paper in December 2026. Versions 1.0.1–1.0.3 refine edge cases of profile intervals, noise-free data, input checks, and missing-measurement reporting (see [Changes](#changes)); no conclusion of the paper changes.
 
 ## Try it in the browser
 
@@ -35,7 +35,7 @@ Generate synthetic data, or upload/paste a CSV of shear rate (1/s) and viscosity
 - `reproduce_paper.py`, `scripts/` — reproduce every result, figure and table of the paper; one script per stage. The figures are drawn from the archived results and, where they show measured values, from the data in `data/`.
 - `results/` — archived results (JSON, NPZ); they hold no measured values, since the input data are third-party data and are not redistributed. `figures/` — the figures of the paper (PDF and PNG).
 - `notebooks/tutorial.ipynb` — executed tutorial: the determinant (also computed by hand with NumPy), the map, the intervals, the flow rate, a check of the residuals and three exercises. Without `data/ps285k.txt` it runs on a synthetic melt-like flow curve instead.
-- `tests/` — pytest suite (67 tests, run on every push by GitHub Actions): the determinant identity, goodness-of-fit statistics and model comparison, analytical limits of the flow rate, numerical edge cases, input checks, and a comparison of the browser app's JavaScript with the Python code (needs Node.js).
+- `tests/` — pytest suite (72 tests, run on every push by GitHub Actions): the determinant identity, goodness-of-fit statistics and model comparison, analytical limits of the flow rate, numerical edge cases, input checks, and a comparison of the browser app's JavaScript with the Python code (needs Node.js).
 - `data/` — input data, see [`data/README.md`](data/README.md) for sources and conditions.
 
 ## Quick start
@@ -153,6 +153,13 @@ python -m cyfit.cli my_flow_curve.csv          # fit, goodness of fit and the ta
 
 ## Changes
 
+**1.0.3** (December 2026). No conclusion of the paper changes: every fitted parameter, macro, and polystyrene interval is unchanged; on the Skalak blood data under default bounds ($a \in [0.3, 4]$), checking the exact boundary $n = 0$ changes the lower end of $n$ from `open` to `0.00415†` ($S_{\rm p}(0) = 1.007 \times \text{threshold}$ at $a = 0.3$, flagged `†` as set by the lower bound of $a$ and open as soon as $a$ is widened).
+
+- Missing low-shear measurements (app and CLI): when the upper end of the 95% profile interval of $\lambda$ is open (or set by the search bounds) and its lower bound $\lambda_{\text{lo}}$ is finite, the app and CLI now state the shear rate $\dot\gamma \approx 1/\lambda_{\text{lo}}$ below which further measurements are needed to determine $\eta_0$ and $\lambda$, and export it as `shear_rate_needed_below` in JSON.
+- Profile-interval boundary check (Python and app): when an outward continuation step overshoots a search bound, the final step is clamped to the bound and evaluated there before declaring the interval open, so crossings close to a bound are not stepped over.
+- High-level `CYFit.threshold()` and `CYFit.identifiability_map()` use the positive floor `S_min` from `fit_cy` (matching `core.py` and the app), preventing a division by zero in `cyfit.cli --plot` on exact Newtonian data.
+- `Data` (Python) and the browser app require at least five distinct shear rates for a five-parameter fit.
+
 **1.0.2** (December 2026). None of these changes affects a result of the paper: its $\eta_\infty$ intervals have finite, positive ends, and the polystyrene and blood intervals are reproduced to $10^{-8}$.
 
 - Profile interval of $\eta_\infty$ (Python and app): when the fitted $\eta_\infty$ is positive but the data do not exclude $\eta_\infty = 0$, the lower end was reported as open; it is now the constraint $\eta_\infty = 0$. A fitted $\eta_\infty$ within rounding of zero is treated like the constraint itself, and the upper end of $\eta_\infty$ is searched up to ten times the largest measured viscosity instead of six decades above the estimate.
@@ -183,7 +190,7 @@ To cite the software itself, use the **Cite this repository** button on this pag
 @software{Wang2026cyfit,
   author  = {Wang, Yanwei},
   title   = {cyfit: least-squares fitting of the {Carreau--Yasuda} model without starting values by a consistency determinant},
-  version = {1.0.2},
+  version = {1.0.3},
   year    = {2026},
   url     = {https://github.com/ktwyw/carreau-yasuda-determinant-fit}
 }

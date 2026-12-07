@@ -96,7 +96,7 @@ class CYFit:
 
     def threshold(self, p: int = 1, level: float = 0.95) -> float:
         """Likelihood-ratio bound on S_w for p profiled parameters."""
-        return float(core.thresholds(self.S, self.m, p, level=level))
+        return float(core.thresholds(self.raw["S_min"], self.m, p, level=level))
 
     def profile_intervals(self, level: float = 0.95, which=PARAMS) -> dict:
         """Exact one-parameter profile intervals; None marks an end that is open up to the search bound."""
@@ -136,7 +136,7 @@ class CYFit:
         """The residual profiled over (lambda, eta0, eta_inf) on the (a, n) grid."""
         R = self.raw
         return dict(a=R["a_grid"], n=R["n_grid"], S=R["Smap"], no_interior_root=R["flag_map"] != 0,
-                    S_min=self.S, threshold_joint=self.threshold(2))
+                    S_min=float(R["S_min"]), threshold_joint=self.threshold(2))
 
     def flow_rate(self, tau_w) -> np.ndarray:
         """Apparent wall shear rate 4Q/(pi R^3) of tube flow at wall shear stresses tau_w."""

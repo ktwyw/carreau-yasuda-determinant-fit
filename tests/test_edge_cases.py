@@ -75,6 +75,7 @@ def test_power_law_limit_of_the_flow_rate() -> None:
     ([1, 2, 3, 4, 5, np.nan], [6, 5, 4, 3, 2, 1], "finite"),
     ([0, 2, 3, 4, 5, 6], [6, 5, 4, 3, 2, 1], "positive"),
     ([1, 2, 3, 4, 5], [5, 4, 3, 2, 1], "at least 6 points"),
+    ([1, 1, 2, 2, 3, 3], [6, 5.9, 4, 4.1, 2, 2.1], "distinct shear rates"),
 ])
 def test_invalid_data_are_rejected(gd, eta, msg) -> None:
     with pytest.raises(ValueError, match=msg):
@@ -200,3 +201,24 @@ def test_eta_inf_interval_of_a_fit_just_above_the_constraint() -> None:
     lo0, hi0, *_ = cyfit.profile_interval(fit.data, "etainf", fw, thr, fit.a_bounds, fit.n_bounds)
     lo1, hi1, *_ = cyfit.profile_interval(fit.data, "etainf", dict(fw, etainf=1e-10), thr, fit.a_bounds, fit.n_bounds)
     assert lo0 == lo1 == 0.0 and hi0 is not None and abs(hi1 / hi0 - 1) < 1e-6
+
+
+def test_profile_interval_checks_exact_bound_before_declaring_open() -> None:
+    # Crossing lies inside [3.65, 4.0]: clamping the overshooting continuation step to a = 4.0
+    # finds the closed upper end instead of falsely declaring the interval open (version 1.0.3)
+    gd, eta = synthetic_data(eta0=100.0, etainf=0.1, lam=1.0, a=2.85, n=0.3, gd_min=0.05, decades=4.0,
+                             points_per_decade=6, noise=0.04, seed=7)
+    fit = cyfit.fit_carreau_yasuda(gd, eta, log_polish=False)
+    lo, hi = fit.profile_intervals(which=("a",))["a"]
+    assert lo is not None and hi is not None and fit.a < hi < fit.a_bounds[1]
+    fw = {k: getattr(fit, k) for k in ("eta0", "etainf", "lam", "a", "n")}
+    S_at_hi = cyfit.profile_value_global(fit.data, "a", hi, cyfit._th_from_fit("a", fw), fit.a_bounds, fit.n_bounds)[0]
+    assert abs(S_at_hi / fit.threshold(1) - 1) < 1e-4
+
+
+def test_high_level_api_uses_positive_S_min_on_exact_newtonian_data() -> None:
+    gd = np.geomspace(0.01, 100.0, 20)
+    fit = cyfit.fit_carreau_yasuda(gd, np.full(gd.size, 10.0), grid=(11, 11, 81), log_polish=False)
+    assert fit.threshold(1) > 0 and fit.threshold(2) > 0
+    M = fit.identifiability_map()
+    assert M["S_min"] > 0 and M["threshold_joint"] > M["S_min"]
