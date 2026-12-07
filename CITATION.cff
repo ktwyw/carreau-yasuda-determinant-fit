@@ -19,7 +19,7 @@ authors:
 repository-code: "https://github.com/ktwyw/carreau-yasuda-determinant-fit"
 url: "https://ktwyw.github.io/carreau-yasuda-determinant-fit/web/carreau_yasuda_fit.html"
 license: MIT
-version: "1.0.3"
+version: "1.0.4"
 date-released: "2026-12-07"
 keywords:
   - rheology

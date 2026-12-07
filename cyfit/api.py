@@ -156,6 +156,9 @@ class CYFit:
         if self.no_interior_root:
             lines.append("  the lowest node of the map has no interior root: the power-law limit fits at least as well;\n"
                          "  treat eta0 and lambda as not identified")
+        if self.S <= 1e-20 * self.m:
+            lines.append("  note: the data are fitted to rounding error (noise-free data), so the map and intervals\n"
+                         "  carry no information about uncertainty")
         d = self.diagnostics
         lines.append(f"  residuals: rms {100 * d.rms:.2f}%, max {100 * d.max_abs:.2f}%, runs {d.runs} "
                      f"(expected {d.runs_expected:.1f}, p = {d.runs_p_value:.2g}), Durbin-Watson {d.durbin_watson:.2f}")

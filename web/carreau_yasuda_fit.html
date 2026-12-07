@@ -433,7 +433,7 @@ math { font-size: 1em; }
     <li>Confidence sets use the likelihood-ratio bound S<sub>p</sub> ≤ S<sub>min</sub>[1 + p/(m − 5) f<sub>0.95</sub>(p, m − 5)], with f<sub>0.95</sub> the 95% quantile of the Fisher distribution: p = 2 for the joint (a, n) region, p = 1 for the profile intervals, which are computed by continuation from the optimum.</li>
   </ol>
   <p>The Python package in the <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">GitHub repository</a> implements the same method and reproduces the paper's results; this page gives the same fit and intervals to within about 1 part in 10⁶. The flow-rate band samples parameter sets from the 95% profile set on a grid, so it is an inner estimate of the range.</p>
-  <p>Method: Y. Wang, “Fitting the Carreau–Yasuda model without starting values and identifying the measurements that are missing”, submitted to the <i>Journal of Rheology</i> (2026), which extends <a href="https://doi.org/10.1016/j.apm.2007.09.010">G. Mullineux, Appl. Math. Modelling 32 (2008) 2538–2551</a>. App and code: version 1.0.3, MIT license, <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">github.com/ktwyw/carreau-yasuda-determinant-fit</a>. Contact: Yanwei Wang, Nazarbayev University, yanwei.wang@nu.edu.kz.</p>
+  <p>Method: Y. Wang, “Fitting the Carreau–Yasuda model without starting values and identifying the measurements that are missing”, submitted to the <i>Journal of Rheology</i> (2026), which extends <a href="https://doi.org/10.1016/j.apm.2007.09.010">G. Mullineux, Appl. Math. Modelling 32 (2008) 2538–2551</a>. App and code: version 1.0.4, MIT license, <a href="https://github.com/ktwyw/carreau-yasuda-determinant-fit">github.com/ktwyw/carreau-yasuda-determinant-fit</a>. Contact: Yanwei Wang, Nazarbayev University, yanwei.wang@nu.edu.kz.</p>
 </footer>
 
 <script>
@@ -631,15 +631,28 @@ const CY = (() => {
       }
       cand.sort((p, q) => Smap[p[0]][p[1]] - Smap[q[0]][q[1]]);
       cand = cand.slice(0, 5);
+      if (FLAG[gi][gj] !== 0 && !cand.some(c => c[0] === gi && c[1] === gj)) cand.push([gi, gj]);
     } else cand = [[bi, bj]];
     let ref = null;
     for (const [ic, jc] of cand) {
       const rc = refine(D, [LAM[ic][jc], Math.log(ag[ic]), ng[jc]], lb, ub);
       if (!ref || rc.S < ref.S) ref = rc;
     }
-    const [lnlam, lna, n] = ref.th, a = Math.exp(lna), lam = Math.exp(lnlam);
+    let [lnlam, lna, n] = ref.th, bestS = ref.S;
+    // In a flat corner near a lambda search bound (Sisko / Newtonian limit), pin to the exact
+    // bound if the objective matches within rounding (mirrors cyfit/core.py).
+    if (lnlam >= ub[0] - 0.05 || lnlam <= lb[0] + 0.05) {
+      const lamB = (ub[0] - lnlam) <= (lnlam - lb[0]) ? ub[0] : lb[0];
+      const re = lm(t => residuals(D, [lamB, t[0], t[1]]).r, [lna, n], [lb[1], lb[2]], [ub[1], ub[2]]);
+      if (re.S <= bestS * (1 + 1e-10)) { lnlam = lamB; lna = re.th[0]; n = re.th[1]; bestS = re.S; }
+      if ((lnlam === lb[0] || lnlam === ub[0]) && (lna >= ub[1] - 0.02 || lna <= lb[1] + 0.02)) {
+        const aB_ = (ub[1] - lna) <= (lna - lb[1]) ? ub[1] : lb[1];
+        const ra = lm(t => residuals(D, [lnlam, aB_, t[0]]).r, [n], [lb[2]], [ub[2]]);
+        if (ra.S <= bestS * (1 + 1e-10)) { lna = aB_; n = ra.th[0]; }
+      }
+    }
+    const a = Math.exp(lna), lam = Math.exp(lnlam);
     const s = solve(D, lnlam, a, n, true);
-    const near = (v, b) => Math.abs(v - b) <= 1e-6 * Math.max(1, Math.abs(b));
     const p = [s.etainf + s.delta, s.etainf, lam, a, n];
     // S of the fit from the residuals themselves (the closed form loses about 1e-14 to rounding);
     // S_min is the smallest positive value, since on noise-free data the closed form rounds to zero
@@ -652,7 +665,11 @@ const CY = (() => {
       D, ag, ng, L, LW, S3, E03, EI3, Smap, LAM, FLAG, EIm, E0m, aBounds: aB, nBounds: nB, grid: [na, nn, nlam],
       best: { i: bi, j: bj, noInteriorRoot: !anyInterior || FLAG[gi][gj] !== 0 },
       params: p, eta0: p[0], etainf: p[1], lam, a, n, S: Sfit, Smin, exact: Sfit <= 1e-20 * D.m, Fopt: s.F, etaInfActive: s.con,
-      atBound: { lam: near(lnlam, lb[0]) || near(lnlam, ub[0]), a: near(lna, lb[1]) || near(lna, ub[1]), n: near(n, lb[2]) || near(n, ub[2]) },
+      atBound: {
+        lam: Math.abs(lnlam - lb[0]) <= 1e-3 || Math.abs(lnlam - ub[0]) <= 1e-3,
+        a: Math.abs(lna - lb[1]) <= 1e-3 || Math.abs(lna - ub[1]) <= 1e-3,
+        n: Math.abs(n - lb[2]) <= 1e-4 || Math.abs(n - ub[2]) <= 1e-4,
+      },
       time_ms: t1 - t0,
     };
   }
@@ -729,8 +746,62 @@ const CY = (() => {
     const res = lm(th => fixedResid(R.D, which, v, th).r, th0, lb, ub, 200);
     return { S: res.S, th: res.th, p: fixedResid(R.D, which, v, res.th).p };
   }
+  // Precomputed coarse-grid sums of g/eta and (1-g)/eta for fast global starts of eta0 and etainf.
+  function buildViscCache(D, B, na = 11, nn = 11, nlam = 31) {
+    const lw = lamWindow(D, B.win[0], B.win[1]), m = D.m, N = na * nn * nlam;
+    const ag = Array.from({ length: na }, (_, i) => B.aB[0] * Math.pow(B.aB[1] / B.aB[0], i / (na - 1)));
+    const ng = Array.from({ length: nn }, (_, j) => B.nB[0] + (Math.min(B.nB[1], 0.999) - B.nB[0]) * j / (nn - 1));
+    const L = Array.from({ length: nlam }, (_, l) => lw[0] + (lw[1] - lw[0]) * l / (nlam - 1));
+    const expL = L.map(Math.exp), U = new Float64Array(m);
+    let sumU = 0, sumUU = 0;
+    for (let i = 0; i < m; i++) { const u = 1 / D.eta[i]; U[i] = u; sumU += u; sumUU += u * u; }
+    const sumV = new Float64Array(N), sumVV = new Float64Array(N), sumUV = new Float64Array(N);
+    const sumC = new Float64Array(N), sumCC = new Float64Array(N), sumCV = new Float64Array(N);
+    const thL = new Float64Array(N), thA = new Float64Array(N), thN = new Float64Array(N);
+    const l1Buf = new Float64Array(m);
+    let idx = 0;
+    for (let ia = 0; ia < na; ia++) {
+      const a = ag[ia], lna = Math.log(a);
+      for (let il = 0; il < nlam; il++) {
+        const lam = expL[il];
+        for (let i = 0; i < m; i++) l1Buf[i] = ln1pXa(lam * D.gd[i], a)[0];
+        for (let jn = 0; jn < nn; jn++) {
+          const n = ng[jn], coef = (n - 1) / a;
+          let sV = 0, sVV = 0, sUV = 0, sC = 0, sCC = 0, sCV = 0;
+          for (let i = 0; i < m; i++) {
+            const ex = coef * l1Buf[i], u = U[i], v = Math.exp(ex) * u, c = -Math.expm1(ex) * u;
+            sV += v; sVV += v * v; sUV += u * v; sC += c; sCC += c * c; sCV += c * v;
+          }
+          sumV[idx] = sV; sumVV[idx] = sVV; sumUV[idx] = sUV;
+          sumC[idx] = sC; sumCC[idx] = sCC; sumCV[idx] = sCV;
+          thL[idx] = L[il]; thA[idx] = lna; thN[idx] = n;
+          idx++;
+        }
+      }
+    }
+    return { m, N, sumU, sumUU, sumV, sumVV, sumUV, sumC, sumCC, sumCV, thL, thA, thN };
+  }
+  function viscGridStart(cache, which, v) {
+    const { m, N, sumU, sumUU, sumV, sumVV, sumUV, sumC, sumCC, sumCV, thL, thA, thN } = cache;
+    let best = Infinity, bi = 0;
+    for (let i = 0; i < N; i++) {
+      let e, dd;
+      if (which === "etainf") {
+        dd = sumVV[i] > 0 ? Math.max(0, (sumV[i] - v * sumUV[i]) / sumVV[i]) : 0;
+        e = v;
+      } else {
+        const cb = sumC[i] - v * sumCV[i];
+        e = sumCC[i] > 0 ? Math.max(0, Math.min(v, cb / sumCC[i])) : 0;
+        dd = v - e;
+      }
+      const S = m + e * e * sumUU + dd * dd * sumVV[i] + 2 * e * dd * sumUV[i] - 2 * e * sumU - 2 * dd * sumV[i];
+      if (S < best) { best = S; bi = i; }
+    }
+    return [thL[bi], thA[bi], thN[bi]];
+  }
   // best start from a coarse grid over the free non-linear parameters (guards against local branches)
-  function gridStart(R, which, v, B = defaultBounds(R)) {
+  function gridStart(R, which, v, B = defaultBounds(R), cache = null) {
+    if (which === "eta0" || which === "etainf") return viscGridStart(cache || buildViscCache(R.D, B), which, v);
     const D = R.D, lw = lamWindow(D, B.win[0], B.win[1]), N = 21, NL = 61;
     const ag = Array.from({ length: N }, (_, i) => B.aB[0] * Math.pow(B.aB[1] / B.aB[0], i / (N - 1)));
     const ng = Array.from({ length: N }, (_, j) => B.nB[0] + (Math.min(B.nB[1], 0.999) - B.nB[0]) * j / (N - 1));
@@ -745,8 +816,8 @@ const CY = (() => {
     }
     return th;
   }
-  function profileValueGlobal(R, which, v, thCont, B) {
-    const r1 = profileValue(R, which, v, thCont, B), thg = gridStart(R, which, v, B);
+  function profileValueGlobal(R, which, v, thCont, B, cache = null) {
+    const r1 = profileValue(R, which, v, thCont, B), thg = gridStart(R, which, v, B, cache);
     if (!thg) return r1;
     const r2 = profileValue(R, which, v, thg, B);
     return r1.S <= r2.S ? r1 : r2;
@@ -764,6 +835,7 @@ const CY = (() => {
     const onBound = which === "etainf" && v0 <= 1e-8 * etaMin;
     if (onBound) v0 = 1e-8 * etaMin;
     const lw = lamWindow(R.D, B.win[0], B.win[1]), inside = [], res = {};
+    const cache = (which === "eta0" || which === "etainf") ? buildViscCache(R.D, B) : null;
     for (const sgn of [-1, 1]) {
       if (onBound && sgn < 0) { res[sgn] = 0; continue; }
       let th = thFromFit(R, which), u = logscale ? Math.log(v0) : v0, prevu = u, h = logscale ? 0.01 : 0.001;
@@ -782,12 +854,12 @@ const CY = (() => {
           un = uLim;
         }
         const v = logscale ? Math.exp(un) : un;
-        const pv = profileValueGlobal(R, which, v, th, B);
+        const pv = profileValueGlobal(R, which, v, th, B, cache);
         if (pv.S > thr) {
           // bisection on the crossing, with the same (continuation + grid start) evaluation
           let ua = prevu, ub = un, tha = th;
           for (let b = 0; b < 20; b++) {
-            const um = 0.5 * (ua + ub), q = profileValueGlobal(R, which, logscale ? Math.exp(um) : um, tha, B);
+            const um = 0.5 * (ua + ub), q = profileValueGlobal(R, which, logscale ? Math.exp(um) : um, tha, B, cache);
             if (q.S > thr) ub = um; else { ua = um; tha = q.th; }
           }
           const uc = 0.5 * (ua + ub); found = logscale ? Math.exp(uc) : uc;
@@ -800,7 +872,7 @@ const CY = (() => {
       }
       // the profile stays below the bound far below the estimate: if it does so at the
       // constraint eta_inf = 0 as well, the lower end is that constraint (closed), not open
-      if (which === "etainf" && sgn < 0 && found === null && profileValueGlobal(R, which, 0, th, B).S <= thr) found = 0;
+      if (which === "etainf" && sgn < 0 && found === null && profileValueGlobal(R, which, 0, th, B, cache).S <= thr) found = 0;
       res[sgn] = found;
     }
     return { lo: res[-1], hi: res[1], inside, thr };
@@ -1085,16 +1157,32 @@ const drop = $("drop");
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadFile(f); });
 $("file").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f) loadFile(f); });
+function guessColumns(header, numericCols) {
+  let jx = null, jy = null;
+  if (numericCols.length > 2) {
+    const names = header.map(h => String(h).toLowerCase());
+    const isRate = h => /(rate|gdot|gamma|1\/s|s-1|s\^-1)/.test(h) && !/(stress|visc)/.test(h);
+    const isVisc = h => /(visc|\beta\b|eta_)/.test(h) && !/(rate|stress)/.test(h);
+    jx = numericCols.find(j => isRate(names[j])) ?? null;
+    jy = numericCols.find(j => j !== jx && isVisc(names[j])) ?? null;
+  }
+  const matched = jx !== null && jy !== null;
+  if (jx === null) jx = numericCols.find(j => j !== jy) ?? numericCols[0];
+  if (jy === null) jy = numericCols.find(j => j !== jx) ?? numericCols[1];
+  return [jx, jy, matched];
+}
+
 function loadFile(file) {
   const reader = new FileReader();
   reader.onload = () => {
     try {
       parsed = parseTable(String(reader.result)); parsed.name = file.name;
+      const [jx, jy] = guessColumns(parsed.header, parsed.numericCols);
       const fill = (sel, def) => { sel.innerHTML = ""; parsed.numericCols.forEach(j => { const o = document.createElement("option"); o.value = j; o.textContent = parsed.header[j]; sel.appendChild(o); }); sel.value = String(def); };
-      fill($("col-x"), parsed.numericCols[0]); fill($("col-y"), parsed.numericCols[1]);
+      fill($("col-x"), jx); fill($("col-y"), jy);
       $("col-pick").hidden = parsed.numericCols.length <= 2;
       $("btn-fit-upload").disabled = false;
-      setMsg("upload-msg", `${file.name}: ${parsed.rows} rows, columns “${parsed.header[parsed.numericCols[0]]}” and “${parsed.header[parsed.numericCols[1]]}”.`, false);
+      setMsg("upload-msg", `${file.name}: ${parsed.rows} rows, columns “${parsed.header[jx]}” and “${parsed.header[jy]}”.`, false);
       $("btn-fit-upload").click();
     } catch (err) { parsed = null; $("btn-fit-upload").disabled = true; setMsg("upload-msg", err.message, true); }
   };
@@ -1108,8 +1196,13 @@ $("btn-fit-upload").addEventListener("click", () => {
 });
 $("btn-fit-paste").addEventListener("click", () => {
   const text = $("paste").value.trim() || $("paste").placeholder;
-  try { const t = parseTable(text); runFit(t.col(t.numericCols[0]), t.col(t.numericCols[1]), "pasted data"); setMsg("paste-msg", `${t.rows} rows read.`, false); }
-  catch (err) { setMsg("paste-msg", err.message, true); }
+  try {
+    const t = parseTable(text);
+    const [jx, jy, matched] = guessColumns(t.header, t.numericCols);
+    const extra = t.numericCols.length > 2 ? ` Using “${t.header[jx]}” and “${t.header[jy]}”` + (matched ? "." : " (3+ numeric columns: upload as CSV to choose columns explicitly).") : "";
+    runFit(t.col(jx), t.col(jy), "pasted data");
+    setMsg("paste-msg", `${t.rows} rows read.${extra}`, false);
+  } catch (err) { setMsg("paste-msg", err.message, true); }
 });
 const EXAMPLES = {
   melt: { text: "shear_rate_1_s, viscosity_Pa_s\n5.06e-05, 3.547e+08\n8.342e-05, 3.328e+08\n0.0001375, 2.914e+08\n0.0002267, 2.408e+08\n0.0003737, 1.93e+08\n0.0006161, 1.415e+08\n0.001016, 1.038e+08\n0.001674, 7.402e+07\n0.00276, 4.711e+07\n0.00455, 3.113e+07\n0.007501, 2.119e+07\n0.01237, 1.385e+07\n0.02039, 8.995e+06\n0.03361, 5.702e+06\n0.0554, 3.836e+06\n0.09133, 2.569e+06\n0.1506, 1.586e+06\n0.2482, 1.075e+06\n0.4092, 6.822e+05\n0.6746, 4.656e+05\n1.112, 3.104e+05\n1.833, 2.254e+05\n3.022, 1.547e+05\n4.982, 1.187e+05\n8.213, 9.002e+04\n13.54, 7.088e+04\n22.32, 5.486e+04\n36.8, 5.073e+04\n60.66, 4.643e+04\n100, 4.334e+04", note: "Example: a synthetic melt master curve, 30 points over six decades (the paper\u2019s polystyrene fit with 3% noise). All five parameters are determined. Paste your own data over it, or pick another example." },
@@ -1129,14 +1222,23 @@ function settings() {
   return { aBounds: aB, nBounds: nB, grid: $("grid").value.split(",").map(Number) };
 }
 
+function clearResultUI() {
+  ++job; current = null;
+  const eq = $("equation"); eq.classList.add("idle"); eq.classList.remove("cy");
+  eq.textContent = "No fit available for the current data.";
+  $("stats").hidden = true; $("dl").hidden = true; $("iv-block").hidden = true;
+  $("flags").textContent = "";
+  for (const id of ["c-fit", "c-res", "c-det", "c-sp", "c-map", "c-flow"]) $(id).innerHTML = "";
+}
+
 function runFit(gdRaw, etaRaw, source) {
   const pairs = gdRaw.map((v, i) => [v, etaRaw[i]]).filter(p => isFinite(p[0]) && isFinite(p[1]));
   const bad = pairs.filter(p => !(p[0] > 0 && p[1] > 0)).length;
   const data = pairs.filter(p => p[0] > 0 && p[1] > 0).sort((a, b) => a[0] - b[0]);
   const gd = data.map(p => p[0]), eta = data.map(p => p[1]);
-  if (gd.length < 6) { setMsg("fit-msg", "At least six points with positive shear rate and viscosity are needed (five parameters and one degree of freedom).", true); return; }
-  if (new Set(gd).size < 5) { setMsg("fit-msg", "At least five distinct shear rates are needed to fit five parameters.", true); return; }
-  let opt; try { opt = settings(); } catch (e) { setMsg("fit-msg", e.message, true); return; }
+  if (gd.length < 6) { clearResultUI(); setMsg("fit-msg", "At least six points with positive shear rate and viscosity are needed (five parameters and one degree of freedom).", true); return; }
+  if (new Set(gd).size < 5) { clearResultUI(); setMsg("fit-msg", "At least five distinct shear rates are needed to fit five parameters.", true); return; }
+  let opt; try { opt = settings(); } catch (e) { clearResultUI(); setMsg("fit-msg", e.message, true); return; }
   setMsg("fit-msg", "Fitting…", false);
   const myJob = ++job;
   setTimeout(() => {
@@ -1420,7 +1522,7 @@ $("btn-dl-map").addEventListener("click", () => {
 $("btn-dl-json").addEventListener("click", () => {
   if (!current) return; const { R, diag, iv, wald, source, band } = current;
   saveFile("carreau_yasuda_fit.json", JSON.stringify({
-    software: "carreau_yasuda_fit.html 1.0.3, https://github.com/ktwyw/carreau-yasuda-determinant-fit",
+    software: "carreau_yasuda_fit.html 1.0.4, https://github.com/ktwyw/carreau-yasuda-determinant-fit",
     method: "consistency-determinant fit without starting values of the Carreau-Yasuda model (relative least squares)", source,
     eta0: R.eta0, eta_inf: R.etainf, lambda_s: R.lam, a: R.a, n: R.n, S_w: R.S, points: R.D.m,
     a_bounds: R.aBounds, n_bounds: R.nBounds, grid: R.grid, at_bound: R.atBound, eta_inf_constraint_active: R.etaInfActive,

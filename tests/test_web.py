@@ -109,3 +109,34 @@ console.log(JSON.stringify({{a: R.a, lo: iv.lo, hi: iv.hi}}));
     lo, hi = fit.profile_intervals(which=("a",))["a"]
     assert out["hi"] is not None and hi is not None
     assert abs(out["hi"] - hi) < 1e-4 and abs(out["lo"] - lo) < 1e-4
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is not installed")
+def test_javascript_eta0_etainf_grid_start_and_flat_corner_match_python(tmp_path: Path) -> None:
+    gd_b = [0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0]
+    eta_b = [64.5, 44.7, 26.4, 17.1, 13.0, 8.39, 6.26, 5.17, 4.18, 3.69, 3.54, 3.24]
+    gd_s = np.geomspace(1.0, 1e3, 25).tolist()
+    eta_s = (0.05 + 5.0 * np.asarray(gd_s) ** (0.35 - 1.0)).tolist()
+    script = tmp_path / "visc_and_corner.js"
+    script.write_text(_core() + f"""
+const RB = CY.fit({json.dumps(gd_b)}, {json.dumps(eta_b)});
+const iv0 = CY.profileInterval(RB, "eta0");
+const ivi = CY.profileInterval(RB, "etainf");
+const RS = CY.fit({json.dumps(gd_s)}, {json.dumps(eta_s)});
+console.log(JSON.stringify({{
+  eta0: [iv0.lo, iv0.hi, iv0.loLimited, iv0.hiLimited],
+  etainf: [ivi.lo, ivi.hi, ivi.loLimited, ivi.hiLimited],
+  siskoLamBound: RS.atBound.lam,
+  siskoLam: RS.lam,
+}}));
+""", encoding="utf-8")
+    out = json.loads(subprocess.run(["node", str(script)], capture_output=True, text=True, check=True).stdout)
+    fb = fit_carreau_yasuda(gd_b, eta_b, log_polish=False)
+    iv_py = fb.profile_intervals(which=("eta0", "etainf"))
+    dep_py = fb.bound_dependence(iv_py)
+    for k in ("eta0", "etainf"):
+        assert abs(out[k][0] / iv_py[k][0] - 1) < 1e-3
+        assert abs(out[k][1] / iv_py[k][1] - 1) < 1e-3
+        assert tuple(out[k][2:]) == dep_py[k]
+    assert out["siskoLamBound"] is True
+    assert abs(out["siskoLam"] / (1e2 / min(gd_s)) - 1.0) < 1e-8

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
 import numpy as np
 
@@ -72,6 +73,20 @@ def read_csv(path: Path, rate_col: str | None = None, visc_col: str | None = Non
         if ir is not None and ir == iv:
             raise ValueError("The shear-rate and viscosity columns must be different.")
     numeric = [j for j in range(ncol) if all(j < len(r) and is_num(r[j]) for r in body)]
+    if ir is not None and ir not in numeric:
+        raise ValueError(f"Column {rate_col!r} is not numeric in every data row.")
+    if iv is not None and iv not in numeric:
+        raise ValueError(f"Column {visc_col!r} is not numeric in every data row.")
+    if header is not None and len(numeric) > 2:
+        hlow = [h.strip().lower() for h in header]
+        if ir is None:
+            ir = next((j for j in numeric
+                       if any(t in hlow[j] for t in ("rate", "gdot", "gamma", "1/s", "s-1", "s^-1"))
+                       and "stress" not in hlow[j] and "visc" not in hlow[j] and j != iv), None)
+        if iv is None:
+            iv = next((j for j in numeric
+                       if re.search(r"(visc|\beta\b|eta_)", hlow[j])
+                       and "rate" not in hlow[j] and "stress" not in hlow[j] and j != ir), None)
     if ir is None:
         ir = next(j for j in numeric if j != iv)
     if iv is None:

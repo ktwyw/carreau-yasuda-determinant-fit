@@ -274,14 +274,17 @@ def fit_cy(gd, eta, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), na=41, nn=46, nlam
         Smap[i], LAM[i], EI[i], DD[i], FLAG[i], ROOT[i] = S, lnl, ei, dd, flag, ok
     t_grid = time.perf_counter() - t0
     interior = FLAG == 0
+    gi, gj = tuple(int(v) for v in np.unravel_index(np.argmin(Smap), Smap.shape))
     if interior.any():
         cand = map_minima(Smap, interior, max(1, n_refine))
+        if FLAG[gi, gj] != 0 and (gi, gj) not in cand:
+            cand.append((gi, gj))
     else:
-        cand = [tuple(int(v) for v in np.unravel_index(np.argmin(Smap), Smap.shape))]
+        cand = [(gi, gj)]
     i0, j0 = cand[0]
     out = dict(D=D, a_grid=a_grid, n_grid=n_grid, L=L, Smap=Smap, lnlam_map=LAM, etainf_map=EI,
                Delta_map=DD, flag_map=FLAG, root_map=ROOT, i0=i0, j0=j0, t_grid=t_grid,
-               any_interior=bool(interior.any()), global_best_is_edge=bool(FLAG[np.unravel_index(np.argmin(Smap), Smap.shape)] != 0))
+               any_interior=bool(interior.any()), global_best_is_edge=bool(FLAG[gi, gj] != 0))
     if store_grid:
         out.update(S3=S3, EI3=EI3, DD3=DD3)
     th0 = np.array([LAM[i0, j0], np.log(a_grid[i0]), n_grid[j0]])
@@ -299,7 +302,26 @@ def fit_cy(gd, eta, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), na=41, nn=46, nlam
                 best = rc
         r = best
         out['n_refined'] = len(cand)
-        lnlam, lna, n = r.x
+        lnlam, lna, n = float(r.x[0]), float(r.x[1]), float(r.x[2])
+        best_cost = float(r.cost)
+        # In a flat corner near a lambda search bound (Sisko / Newtonian limit), pin to the exact
+        # bound if the objective matches within rounding so results and bound flags stay reproducible
+        # across SciPy versions.
+        if lnlam >= ub[0] - 0.05 or lnlam <= lb[0] + 0.05:
+            lam_b = ub[0] if (ub[0] - lnlam) <= (lnlam - lb[0]) else lb[0]
+            th2 = np.clip([lna, n], np.array(lb[1:]) + 1e-9, np.array(ub[1:]) - 1e-9)
+            re = least_squares(lambda t: vp_residual(D, (lam_b, t[0], t[1])), th2, bounds=(lb[1:], ub[1:]),
+                               method='trf', xtol=1e-14, ftol=1e-14, gtol=1e-14, max_nfev=2000)
+            if re.cost <= best_cost * (1.0 + 1e-10):
+                lnlam, lna, n = float(lam_b), float(re.x[0]), float(re.x[1])
+                best_cost = float(re.cost)
+            if lnlam in (lb[0], ub[0]) and (lna >= ub[1] - 0.02 or lna <= lb[1] + 0.02):
+                a_b = ub[1] if (ub[1] - lna) <= (lna - lb[1]) else lb[1]
+                th1 = np.clip([n], lb[2] + 1e-9, ub[2] - 1e-9)
+                ra = least_squares(lambda t: vp_residual(D, (lnlam, a_b, t[0])), th1, bounds=([lb[2]], [ub[2]]),
+                                   method='trf', xtol=1e-14, ftol=1e-14, gtol=1e-14, max_nfev=2000)
+                if ra.cost <= best_cost * (1.0 + 1e-10):
+                    lna, n = float(a_b), float(ra.x[0])
         x = np.exp(lnlam) * D.gd
         V = g_fun(x, np.exp(lna), n) / D.eta
         S, ei, dd, con, *_ = _linsolve(D, V[None, :])
@@ -309,9 +331,9 @@ def fit_cy(gd, eta, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), na=41, nn=46, nlam
         S_root = determinant(D, lnlam, np.exp(lna), n)
         out['fit_w'] = dict(lam=np.exp(lnlam), a=np.exp(lna), n=n, etainf=ei[0], eta0=ei[0] + dd[0],
                             S=S[0], eta_inf_active=bool(con[0]), F_at_opt=float(S_root[0]),
-                            at_a_bound=bool(np.isclose(lna, lb[1]) or np.isclose(lna, ub[1])),
-                            at_n_bound=bool(np.isclose(n, lb[2]) or np.isclose(n, ub[2])),
-                            at_lam_bound=bool(np.isclose(lnlam, lb[0]) or np.isclose(lnlam, ub[0])))
+                            at_a_bound=bool(abs(lna - lb[1]) <= 1e-3 or abs(lna - ub[1]) <= 1e-3),
+                            at_n_bound=bool(abs(n - lb[2]) <= 1e-4 or abs(n - ub[2]) <= 1e-4),
+                            at_lam_bound=bool(abs(lnlam - lb[0]) <= 1e-3 or abs(lnlam - ub[0]) <= 1e-3))
         out['S_min'] = _positive_min(S[0], Smap)
     else:
         out['S_min'] = _positive_min(np.inf, Smap)
@@ -654,6 +676,7 @@ def profile_interval(D, which, fit, thr, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9
     if step is None:
         step = 0.01 if logscale else 0.001
     lw = D.lam_window(*win)
+    cache = _visc_grid_cache(D, a_bounds, n_bounds, win) if which in ('eta0', 'etainf') else None
     res = {}
     path = []
     for sgn in (-1, 1):
@@ -684,7 +707,7 @@ def profile_interval(D, which, fit, thr, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9
                     break
                 u_new = u_lim
             v = np.exp(u_new) if logscale else u_new
-            S, thn, pars = profile_value_global(D, which, v, th, a_bounds, n_bounds, win)
+            S, thn, pars = profile_value_global(D, which, v, th, a_bounds, n_bounds, win, _cache=cache)
             path.append((v, S))
             if S > thr:
                 # bisection on the crossing between prevu (below) and u_new (above)
@@ -693,7 +716,7 @@ def profile_interval(D, which, fit, thr, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9
                     um = 0.5 * (ua + ub)
                     # same evaluation as the outward steps (continuation start and grid start),
                     # so that a branch switch on the crossing step is followed
-                    Sm, thm, _ = profile_value_global(D, which, np.exp(um) if logscale else um, tha, a_bounds, n_bounds, win)
+                    Sm, thm, _ = profile_value_global(D, which, np.exp(um) if logscale else um, tha, a_bounds, n_bounds, win, _cache=cache)
                     if Sm > thr:
                         ub = um
                     else:
@@ -709,16 +732,73 @@ def profile_interval(D, which, fit, thr, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9
         if which == 'etainf' and sgn < 0 and found is None:
             # the profile stays below the bound far below the estimate: if it does so at the
             # constraint eta_inf = 0 as well, the lower end is that constraint (closed), not open
-            if profile_value_global(D, which, 0.0, th, a_bounds, n_bounds, win)[0] <= thr:
+            if profile_value_global(D, which, 0.0, th, a_bounds, n_bounds, win, _cache=cache)[0] <= thr:
                 found, opened = 0.0, False
         res[sgn] = (found, opened or found is None)
     lo = res[-1][0]; hi = res[1][0]
     return lo, hi, res[-1][1], res[1][1], sorted(path)
 
 
+def _visc_grid_cache(D, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), win=PROFILE_WINDOW, na=13, nn=13, nlam=35):
+    """Precomputed coarse-grid sums of g/eta and (1-g)/eta for fast global starts of eta0 and etainf."""
+    lw = D.lam_window(*win)
+    L = np.linspace(*lw, nlam)
+    ag = np.geomspace(a_bounds[0], a_bounds[1], na)
+    ng = np.linspace(n_bounds[0], min(n_bounds[1], 0.999), nn)
+    U = 1.0 / D.eta
+    N = na * nn * nlam
+    sum_V = np.empty(N); sum_VV = np.empty(N); sum_UV = np.empty(N)
+    sum_C = np.empty(N); sum_CC = np.empty(N); sum_CV = np.empty(N)
+    th = np.empty((N, 3))
+    expL = np.exp(L)
+    idx = 0
+    for a in ag:
+        lna = np.log(a)
+        l1, _ = _ln1p_xa(expL[:, None] * D.gd[None, :], a)
+        for n in ng:
+            ex = (n - 1.0) / a * l1
+            V = np.exp(ex) * U[None, :]
+            C = (-np.expm1(ex)) * U[None, :]
+            sl = slice(idx, idx + nlam)
+            sum_V[sl] = V.sum(axis=1)
+            sum_VV[sl] = np.einsum('ij,ij->i', V, V)
+            sum_UV[sl] = V @ U
+            sum_C[sl] = C.sum(axis=1)
+            sum_CC[sl] = np.einsum('ij,ij->i', C, C)
+            sum_CV[sl] = np.einsum('ij,ij->i', C, V)
+            th[sl, 0] = L
+            th[sl, 1] = lna
+            th[sl, 2] = n
+            idx += nlam
+    return dict(m=D.m, sum_U=float(U.sum()), sum_UU=float(np.dot(U, U)),
+                sum_V=sum_V, sum_VV=sum_VV, sum_UV=sum_UV,
+                sum_C=sum_C, sum_CC=sum_CC, sum_CV=sum_CV, th=th)
 
-def grid_start(D, which, v, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), na=31, nn=31, nlam=81, win=PROFILE_WINDOW):
+
+def _visc_grid_start(cache, which, v):
+    m, sum_U, sum_UU = cache['m'], cache['sum_U'], cache['sum_UU']
+    sum_V, sum_VV, sum_UV = cache['sum_V'], cache['sum_VV'], cache['sum_UV']
+    if which == 'etainf':
+        with np.errstate(divide='ignore', invalid='ignore'):
+            dd = np.where(sum_VV > 0, np.maximum(0.0, (sum_V - v * sum_UV) / sum_VV), 0.0)
+        e = v
+    else:
+        sum_C, sum_CC, sum_CV = cache['sum_C'], cache['sum_CC'], cache['sum_CV']
+        cb = sum_C - v * sum_CV
+        with np.errstate(divide='ignore', invalid='ignore'):
+            e = np.where(sum_CC > 0, np.clip(cb / sum_CC, 0.0, v), 0.0)
+        dd = v - e
+    S = m + e * e * sum_UU + dd * dd * sum_VV + 2.0 * e * dd * sum_UV - 2.0 * e * sum_U - 2.0 * dd * sum_V
+    S = np.where(np.isfinite(S), S, np.inf)
+    return cache['th'][int(np.argmin(S))].copy()
+
+
+def grid_start(D, which, v, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), na=31, nn=31, nlam=81, win=PROFILE_WINDOW,
+               _cache=None):
     """Best start for a profile at value v from a coarse grid over the free nonlinear parameters."""
+    if which in ('eta0', 'etainf'):
+        cache = _cache if _cache is not None else _visc_grid_cache(D, a_bounds, n_bounds, win)
+        return _visc_grid_start(cache, which, v)
     Lw = D.lam_window(*win)
     L = np.linspace(*Lw, nlam)
     ag = np.geomspace(*a_bounds, na); ng = np.linspace(n_bounds[0], min(n_bounds[1], 0.999), nn)
@@ -745,10 +825,11 @@ def grid_start(D, which, v, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), na=31, nn=
     return None
 
 
-def profile_value_global(D, which, v, th_cont, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), win=PROFILE_WINDOW):
+def profile_value_global(D, which, v, th_cont, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), win=PROFILE_WINDOW,
+                         _cache=None):
     """Profile value from the continuation start and from a grid start; the smaller is kept."""
     r1 = profile_value(D, which, v, th_cont, a_bounds, n_bounds, win)
-    th_g = grid_start(D, which, v, a_bounds, n_bounds, win=win)
+    th_g = grid_start(D, which, v, a_bounds, n_bounds, win=win, _cache=_cache)
     if th_g is None:
         return r1
     r2 = profile_value(D, which, v, th_g, a_bounds, n_bounds, win)
