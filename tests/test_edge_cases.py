@@ -222,3 +222,30 @@ def test_high_level_api_uses_positive_S_min_on_exact_newtonian_data() -> None:
     assert fit.threshold(1) > 0 and fit.threshold(2) > 0
     M = fit.identifiability_map()
     assert M["S_min"] > 0 and M["threshold_joint"] > M["S_min"]
+    assert "noise-free data" in fit.summary()
+
+
+def test_grid_start_supports_eta0_and_etainf() -> None:
+    gd, eta = synthetic_data(eta0=100.0, etainf=0.1, lam=1.0, a=1.5, n=0.25, gd_min=0.05, decades=4.0, noise=0.02, seed=4)
+    D = Data(gd, eta)
+    for which, v in (("eta0", 150.0), ("etainf", 0.2), ("etainf", 0.0)):
+        th = cyfit.grid_start(D, which, v)
+        assert th is not None and th.shape == (3,) and np.all(np.isfinite(th))
+        lb, ub = cyfit._bounds(D, which, (0.3, 4.0), (0.0, 0.9))
+        assert np.all(th >= np.array(lb) - 1e-12) and np.all(th <= np.array(ub) + 1e-12)
+
+
+def test_flat_corner_without_interior_root_pins_to_lambda_bound() -> None:
+    # Sisko / power-law data have no interior root: refinement must land reproducibly on the upper lambda bound
+    gd = np.geomspace(1.0, 1e3, 25)
+    eta = 0.05 + 5.0 * gd ** (0.35 - 1.0)
+    fit = cyfit.fit_carreau_yasuda(gd, eta, log_polish=False)
+    assert fit.no_interior_root
+    assert fit.at_bound["lam"]
+    assert abs(fit.lam / (1e2 / gd.min()) - 1.0) < 1e-10
+
+
+def test_noise_free_summary_notes_uncertainty_warning() -> None:
+    gd, eta = synthetic_data(eta0=100.0, etainf=0.1, lam=1.0, a=2.0, n=0.3, noise=0.0)
+    fit = cyfit.fit_carreau_yasuda(gd, eta, grid=(11, 11, 81), log_polish=False)
+    assert "noise-free data" in fit.summary()

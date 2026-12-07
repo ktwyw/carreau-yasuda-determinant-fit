@@ -90,3 +90,18 @@ def test_cli_plot_on_exact_newtonian_data_and_missing_shear_rate_reporting(tmp_p
     lam_lo, lam_hi = pl["profile_intervals_95"]["lam"]
     assert lam_lo is not None and lam_hi is None
     assert pl["shear_rate_needed_below"] == pytest.approx(1.0 / lam_lo, rel=1e-9)
+
+
+def test_read_csv_auto_selects_rate_and_viscosity_from_three_column_rheometer_csv(tmp_path: Path) -> None:
+    p = tmp_path / "rheo.csv"
+    p.write_text("shear_rate_1_s,shear_stress_Pa,viscosity_Pa_s\n"
+                 "0.1,10,100\n1,50,50\n10,200,20\n100,800,8\n1000,3000,3\n10000,15000,1.5\n")
+    gd, eta, labels = read_csv(p)
+    assert labels == ("shear_rate_1_s", "viscosity_Pa_s")
+    assert np.allclose(gd, [0.1, 1, 10, 100, 1000, 10000])
+    assert np.allclose(eta, [100, 50, 20, 8, 3, 1.5])
+
+    p_txt = tmp_path / "txtcol.csv"
+    p_txt.write_text("sample,rate,visc\nA,1,10\nB,2,8\nC,4,6\nD,8,4\nE,16,3\nF,32,2\n")
+    with pytest.raises(ValueError, match="not numeric"):
+        read_csv(p_txt, rate_col="sample")
