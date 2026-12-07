@@ -309,18 +309,18 @@ def fit_cy(gd, eta, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9), na=41, nn=46, nlam
         # across SciPy versions.
         if lnlam >= ub[0] - 0.05 or lnlam <= lb[0] + 0.05:
             lam_b = ub[0] if (ub[0] - lnlam) <= (lnlam - lb[0]) else lb[0]
-            th2 = np.clip([lna, n], np.array(lb[1:]) + 1e-9, np.array(ub[1:]) - 1e-9)
+            th2 = np.clip([lna, n], lb[1:], ub[1:])
             re = least_squares(lambda t: vp_residual(D, (lam_b, t[0], t[1])), th2, bounds=(lb[1:], ub[1:]),
                                method='trf', xtol=1e-14, ftol=1e-14, gtol=1e-14, max_nfev=2000)
-            if re.cost <= best_cost * (1.0 + 1e-10):
+            if re.cost <= best_cost * (1.0 + 1e-10) + 1e-24:
                 lnlam, lna, n = float(lam_b), float(re.x[0]), float(re.x[1])
                 best_cost = float(re.cost)
             if lnlam in (lb[0], ub[0]) and (lna >= ub[1] - 0.02 or lna <= lb[1] + 0.02):
                 a_b = ub[1] if (ub[1] - lna) <= (lna - lb[1]) else lb[1]
-                th1 = np.clip([n], lb[2] + 1e-9, ub[2] - 1e-9)
+                th1 = np.clip([n], lb[2], ub[2])
                 ra = least_squares(lambda t: vp_residual(D, (lnlam, a_b, t[0])), th1, bounds=([lb[2]], [ub[2]]),
                                    method='trf', xtol=1e-14, ftol=1e-14, gtol=1e-14, max_nfev=2000)
-                if ra.cost <= best_cost * (1.0 + 1e-10):
+                if ra.cost <= best_cost * (1.0 + 1e-10) + 1e-24:
                     lna, n = float(a_b), float(ra.x[0])
         x = np.exp(lnlam) * D.gd
         V = g_fun(x, np.exp(lna), n) / D.eta

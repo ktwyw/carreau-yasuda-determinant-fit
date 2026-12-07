@@ -644,11 +644,11 @@ const CY = (() => {
     if (lnlam >= ub[0] - 0.05 || lnlam <= lb[0] + 0.05) {
       const lamB = (ub[0] - lnlam) <= (lnlam - lb[0]) ? ub[0] : lb[0];
       const re = lm(t => residuals(D, [lamB, t[0], t[1]]).r, [lna, n], [lb[1], lb[2]], [ub[1], ub[2]]);
-      if (re.S <= bestS * (1 + 1e-10)) { lnlam = lamB; lna = re.th[0]; n = re.th[1]; bestS = re.S; }
+      if (re.S <= bestS * (1 + 1e-10) + 1e-24) { lnlam = lamB; lna = re.th[0]; n = re.th[1]; bestS = re.S; }
       if ((lnlam === lb[0] || lnlam === ub[0]) && (lna >= ub[1] - 0.02 || lna <= lb[1] + 0.02)) {
         const aB_ = (ub[1] - lna) <= (lna - lb[1]) ? ub[1] : lb[1];
         const ra = lm(t => residuals(D, [lnlam, aB_, t[0]]).r, [n], [lb[2]], [ub[2]]);
-        if (ra.S <= bestS * (1 + 1e-10)) { lna = aB_; n = ra.th[0]; }
+        if (ra.S <= bestS * (1 + 1e-10) + 1e-24) { lna = aB_; n = ra.th[0]; }
       }
     }
     const a = Math.exp(lna), lam = Math.exp(lnlam);
