@@ -80,8 +80,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {k:7s} [{_fmt(lo, dep[k][0]):>11s}, {_fmt(hi, dep[k][1]):>11s}]   [{wald[k][0]:10.4g}, {wald[k][1]:10.4g}]")
         print("  open: the profile stays below the bound up to a search limit; \u2020: the end moves when the search\n"
               "  bounds are widened, so it is set by the search bounds rather than by the data")
+        lam_lo, lam_hi = prof["lam"]
+        lam_dep_lo, lam_dep_hi = dep["lam"]
+        gd_below = 1.0 / lam_lo if (lam_hi is None or lam_dep_hi) and lam_lo is not None and lam_lo > 0 else None
+        if gd_below is not None:
+            print(f"  the data bound lambda only from below (lambda >= {_fmt(lam_lo, lam_dep_lo)} s); "
+                  f"the transition lies at or below shear rate ~ {gd_below:.3g} 1/s, so measurements below this rate are needed to determine eta0 and lambda")
         payload["profile_intervals_95"] = {k: list(v) for k, v in prof.items()}
         payload["profile_ends_set_by_search_bounds"] = {k: list(v) for k, v in dep.items()}
+        payload["shear_rate_needed_below"] = gd_below
         payload["linearized_intervals_95"] = {k: list(v) for k, v in wald.items()}
     if args.json:
         args.json.write_text(json.dumps(_finite(payload), indent=2, allow_nan=False), encoding="utf-8")
@@ -120,11 +127,15 @@ def main(argv: list[str] | None = None) -> int:
         pc = ax.pcolormesh(M["a"], M["n"], Z.T, shading="auto", vmin=0, vmax=2)
         if M["no_interior_root"].any():
             ax.contourf(M["a"], M["n"], M["no_interior_root"].T.astype(float), levels=[0.5, 1.5], colors="none", hatches=["////"])
-        ax.contour(M["a"], M["n"], (M["S"] / M["S_min"]).T, levels=[M["threshold_joint"] / M["S_min"]], colors="w")
+        ratio = M["S"] / M["S_min"]
+        lvl = M["threshold_joint"] / M["S_min"]
+        if np.isfinite(lvl) and ratio.min() < lvl < ratio.max():
+            ax.contour(M["a"], M["n"], ratio.T, levels=[lvl], colors="w")
         ax.plot([fit.a], [fit.n], "*", color="tab:orange", ms=10, mec="k")
         ax.set_xscale("log"); ax.set_xlabel("a"); ax.set_ylabel("n")
         fig.colorbar(pc, ax=ax, label=r"$\log_{10}(S_p/S_{\min})$")
         fig.tight_layout(); fig.savefig(args.plot, dpi=160)
+        plt.close(fig)
         print(f"  plot written to {args.plot}")
     return 0
 

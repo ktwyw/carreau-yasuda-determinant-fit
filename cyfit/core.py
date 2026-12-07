@@ -59,6 +59,9 @@ class Data:
             raise ValueError("shear rates and viscosities must be positive")
         if self.gd.size < P_MODEL + 1:
             raise ValueError(f"at least {P_MODEL + 1} points are needed to fit five parameters, got {self.gd.size}")
+        n_distinct = int(np.unique(self.gd).size)
+        if n_distinct < P_MODEL:
+            raise ValueError(f"at least {P_MODEL} distinct shear rates are needed to fit five parameters, got {n_distinct}")
         order = np.argsort(self.gd)
         self.gd, self.eta = self.gd[order], self.eta[order]
         self.m = len(self.gd)
@@ -650,6 +653,7 @@ def profile_interval(D, which, fit, thr, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9
         v0 = 1e-8 * D.eta.min()
     if step is None:
         step = 0.01 if logscale else 0.001
+    lw = D.lam_window(*win)
     res = {}
     path = []
     for sgn in (-1, 1):
@@ -659,21 +663,27 @@ def profile_interval(D, which, fit, thr, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9
         th = _th_from_fit(which, fit)
         u = np.log(v0) if logscale else v0
         prevu = u
+        if which == 'a':
+            u_lim = np.log(a_bounds[0]) if sgn < 0 else np.log(a_bounds[1])
+        elif which == 'n':
+            u_lim = n_bounds[0] if sgn < 0 else n_bounds[1]
+        elif which == 'lam':
+            u_lim = lw[0] if sgn < 0 else lw[1]
+        elif which == 'etainf' and sgn > 0:
+            u_lim = np.log(10.0 * D.eta.max())
+        else:
+            u_lim = np.log(v0) + sgn * np.log(1e6)
         found, opened = None, False
         h = step
         for k in range(max_steps):
             u_new = u + sgn * h
+            at_limit = (sgn < 0 and u_new <= u_lim) or (sgn > 0 and u_new >= u_lim)
+            if at_limit:
+                if (sgn < 0 and u <= u_lim + 1e-12) or (sgn > 0 and u >= u_lim - 1e-12):
+                    opened = True
+                    break
+                u_new = u_lim
             v = np.exp(u_new) if logscale else u_new
-            if which == 'a' and not (a_bounds[0] <= v <= a_bounds[1]):
-                opened = True; break
-            if which == 'n' and not (n_bounds[0] <= v <= n_bounds[1]):
-                opened = True; break
-            if which in ('lam',) and not (np.exp(D.lam_window(*win)[0]) <= v <= np.exp(D.lam_window(*win)[1])):
-                opened = True; break
-            if which == 'etainf' and sgn > 0 and v > 10 * D.eta.max():
-                opened = True; break
-            if (which == 'eta0' or (which == 'etainf' and sgn < 0)) and abs(u_new - np.log(v0)) > np.log(1e6):
-                opened = True; break
             S, thn, pars = profile_value_global(D, which, v, th, a_bounds, n_bounds, win)
             path.append((v, S))
             if S > thr:
@@ -690,6 +700,9 @@ def profile_interval(D, which, fit, thr, a_bounds=(0.3, 4.0), n_bounds=(0.0, 0.9
                         ua, tha = um, thm
                 ucross = 0.5 * (ua + ub)
                 found = np.exp(ucross) if logscale else ucross
+                break
+            if at_limit:
+                opened = True
                 break
             prevu, u, th = u_new, u_new, thn
             h = min(h * 1.25, 0.2 if logscale else 0.02)

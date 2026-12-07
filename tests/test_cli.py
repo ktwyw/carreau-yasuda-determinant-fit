@@ -68,3 +68,25 @@ def test_json_output_is_standard() -> None:
     from cyfit.cli import _finite
     out = json.dumps(_finite({"a": float("nan"), "b": [1.0, float("inf"), np.float64(2.0)], "c": np.int64(3)}), allow_nan=False)
     assert json.loads(out) == {"a": None, "b": [1.0, None, 2.0], "c": 3}
+
+
+def test_cli_plot_on_exact_newtonian_data_and_missing_shear_rate_reporting(tmp_path: Path) -> None:
+    # Exact Newtonian data must plot cleanly without ZeroDivisionError or contour warnings
+    gd_n = np.geomspace(0.01, 100.0, 20)
+    p_n = tmp_path / "newt.csv"
+    p_n.write_text("rate,visc\n" + "\n".join(f"{g},10.0" for g in gd_n))
+    png = tmp_path / "newt.png"
+    assert main([str(p_n), "--plot", str(png)]) == 0
+    assert png.stat().st_size > 10_000
+
+    # Blood-like narrow window: lambda is bounded only from below -> shear_rate_needed_below = 1/lam_lo
+    gd_b = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500]
+    eta_b = [64.5, 44.7, 26.4, 17.1, 13, 8.39, 6.26, 5.17, 4.18, 3.69, 3.54, 3.24]
+    p_b = tmp_path / "blood.csv"
+    p_b.write_text("rate,visc\n" + "\n".join(f"{g},{e}" for g, e in zip(gd_b, eta_b)))
+    out_b = tmp_path / "blood.json"
+    assert main([str(p_b), "--intervals", "--no-models", "--json", str(out_b)]) == 0
+    pl = json.loads(out_b.read_text(encoding="utf-8"))
+    lam_lo, lam_hi = pl["profile_intervals_95"]["lam"]
+    assert lam_lo is not None and lam_hi is None
+    assert pl["shear_rate_needed_below"] == pytest.approx(1.0 / lam_lo, rel=1e-9)
